@@ -20,6 +20,8 @@ public final class ModArmorMaterials {
 	public static Holder<ArmorMaterial> CYANISIDIAN;
 	/** 星陨甲: layers at assets/transfinite_void/textures/models/armor/stardust_layer_1|2.png */
 	public static Holder<ArmorMaterial> STARDUST;
+	/** 绿晶甲: layers at assets/transfinite_void/textures/models/armor/greenraystans_layer_1|2.png */
+	public static Holder<ArmorMaterial> GREENRAYSTANS;
 
 	private ModArmorMaterials() {
 	}
@@ -81,5 +83,24 @@ public final class ModArmorMaterials {
 
 		STARDUST = Registry.registerForHolder(
 				BuiltInRegistries.ARMOR_MATERIAL, TransfiniteVoid.id("stardust"), stardust);
+
+		EnumMap<ArmorItem.Type, Integer> greenraystansDefense = new EnumMap<>(ArmorItem.Type.class);
+		greenraystansDefense.put(ArmorItem.Type.HELMET, 50);
+		greenraystansDefense.put(ArmorItem.Type.CHESTPLATE, 88);
+		greenraystansDefense.put(ArmorItem.Type.LEGGINGS, 60);
+		greenraystansDefense.put(ArmorItem.Type.BOOTS, 30);
+		greenraystansDefense.put(ArmorItem.Type.BODY, 88);
+
+		ArmorMaterial greenraystans = new ArmorMaterial(
+				Map.copyOf(greenraystansDefense),
+				15,
+				SoundEvents.ARMOR_EQUIP_NETHERITE,
+				() -> Ingredient.of(ModItems.GREENRAYSTANS_BLOCK),
+				List.of(new ArmorMaterial.Layer(TransfiniteVoid.id("greenraystans"))),
+				10.0F,
+				0.0F);
+
+		GREENRAYSTANS = Registry.registerForHolder(
+				BuiltInRegistries.ARMOR_MATERIAL, TransfiniteVoid.id("greenraystans"), greenraystans);
 	}
 }

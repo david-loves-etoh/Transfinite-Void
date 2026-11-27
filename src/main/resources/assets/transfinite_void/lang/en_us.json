@@ -150,5 +150,18 @@
   "tooltip.transfinite_void.pocket_watch": "Right-click: freeze time, right-click again to resume",
   "tooltip.transfinite_void.pocket_watch_active": "Time is currently frozen",
   "message.transfinite_void.time_paused": "Time frozen",
-  "message.transfinite_void.time_resumed": "Time resumed"
+  "message.transfinite_void.time_resumed": "Time resumed",
+  "item.transfinite_void.greenraystans_shard": "Greenraystans Shard",
+  "item.transfinite_void.greenraystans_ore": "Greenraystans Ore",
+  "item.transfinite_void.greenraystans_block": "Block of Greenraystans",
+  "item.transfinite_void.greenraystans_pickaxe": "Greenraystans Pickaxe",
+  "item.transfinite_void.greenraystans_axe": "Greenraystans Axe",
+  "item.transfinite_void.greenraystans_sword": "Greenraystans Sword",
+  "item.transfinite_void.greenraystans_helmet": "Greenraystans Helmet",
+  "item.transfinite_void.greenraystans_chestplate": "Greenraystans Chestplate",
+  "item.transfinite_void.greenraystans_leggings": "Greenraystans Leggings",
+  "item.transfinite_void.greenraystans_boots": "Greenraystans Boots",
+  "tooltip.transfinite_void.auto_smelt": "Auto-smelts everything it breaks",
+  "tooltip.transfinite_void.greenraystans_hit": "On hit: Poison III for %s min, Wither III for %s min, Bleeding III for %s min, 0.05 s of Instant Damage III",
+  "tooltip.transfinite_void.existence_erasure": "%s Existence Erasure"
 }

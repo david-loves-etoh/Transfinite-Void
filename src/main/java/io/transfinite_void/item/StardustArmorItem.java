@@ -29,7 +29,7 @@ import java.util.function.Function;
  * "魔法，真实防御" has no vanilla attribute: the value is summed from the worn pieces and subtracted from incoming
  * magic damage and from {@code transfinite_void:true_damage} in {@code LivingEntityMixin}.
  */
-public class StardustArmorItem extends ArmorItem implements WornEffectsItem {
+public class StardustArmorItem extends ArmorItem implements WornEffectsItem, MagicDefenseItem {
 	private final Stats stats;
 	private final List<WornEffect> wornEffects;
 	private final ItemAttributeModifiers modifiers;
@@ -52,17 +52,18 @@ public class StardustArmorItem extends ArmorItem implements WornEffectsItem {
 		return this.wornEffects;
 	}
 
+	@Override
 	public int magicDefense() {
 		return this.stats.magicDefense();
 	}
 
-	/** Total flat magic / true-damage reduction granted by the stardust pieces the entity wears. */
+	/** Total flat magic / true-damage reduction granted by the pieces the entity wears (any {@link MagicDefenseItem}). */
 	public static int totalMagicDefense(LivingEntity entity) {
 		int total = 0;
 
 		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
 				EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-			if (entity.getItemBySlot(slot).getItem() instanceof StardustArmorItem piece) {
+			if (entity.getItemBySlot(slot).getItem() instanceof MagicDefenseItem piece) {
 				total += piece.magicDefense();
 			}
 		}

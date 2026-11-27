@@ -7,6 +7,7 @@ import io.transfinite_void.registry.ModCreativeTab;
 import io.transfinite_void.registry.ModEffects;
 import io.transfinite_void.registry.ModItems;
 import io.transfinite_void.registry.ModPotions;
+import io.transfinite_void.util.AttributeCaps;
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +34,8 @@ public class TransfiniteVoid implements ModInitializer {
 		ModItems.register();
 		ModCreativeTab.register();
 		GearEffectHandler.register();
+		// Armour is capped at 30 points by vanilla, which the later tiers exceed by far.
+		AttributeCaps.widen();
 
 		LOGGER.info("Transfinite Void loaded.");
 	}

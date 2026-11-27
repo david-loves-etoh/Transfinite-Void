@@ -40,6 +40,13 @@ public final class ModTiers {
 	/** 星陨剑: 299999 uses. */
 	public static final Tier STARDUST_SWORD = new StardustTier(299999, 1.0F);
 
+	/** 绿晶镐: unbreakable, 3x the stardust pickaxe (54.0 -> 162.0), mining level 8. */
+	public static final Tier GREENRAYSTANS_PICKAXE = new GreenraystansTier(999999, 162.0F);
+	/** 绿晶斧: unbreakable, 2x the stardust axe (70.0 -> 140.0), mining level 8. */
+	public static final Tier GREENRAYSTANS_AXE = new GreenraystansTier(999999, 140.0F);
+	/** 绿晶剑: unbreakable (the uses value is never reached — the unbreakable component prevents damage). */
+	public static final Tier GREENRAYSTANS_SWORD = new GreenraystansTier(999999, 1.0F);
+
 	private ModTiers() {
 	}
 
@@ -119,6 +126,22 @@ public final class ModTiers {
 		@Override
 		public Ingredient getRepairIngredient() {
 			return Ingredient.of(ModItems.STARDUST_INGOT);
+		}
+	}
+
+	private static final class GreenraystansTier extends ModTier {
+		private GreenraystansTier(int uses, float speed) {
+			super(uses, speed);
+		}
+
+		@Override
+		public TagKey<Block> getIncorrectBlocksForDrops() {
+			return ModTags.INCORRECT_FOR_GREENRAYSTANS_TOOL;
+		}
+
+		@Override
+		public Ingredient getRepairIngredient() {
+			return Ingredient.of(ModItems.GREENRAYSTANS_SHARD);
 		}
 	}
 }

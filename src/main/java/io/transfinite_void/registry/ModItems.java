@@ -5,6 +5,10 @@ import io.transfinite_void.item.CyanisidianArmorItem;
 import io.transfinite_void.item.CyanisidianAxeItem;
 import io.transfinite_void.item.CyanisidianPickaxeItem;
 import io.transfinite_void.item.CyanisidianSwordItem;
+import io.transfinite_void.item.GreenraystansArmorItem;
+import io.transfinite_void.item.GreenraystansAxeItem;
+import io.transfinite_void.item.GreenraystansPickaxeItem;
+import io.transfinite_void.item.GreenraystansSwordItem;
 import io.transfinite_void.item.PantheonItem;
 import io.transfinite_void.item.PocketWatchItem;
 import io.transfinite_void.item.StardustArmorItem;
@@ -27,6 +31,7 @@ import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Unbreakable;
 
 import java.util.function.Function;
@@ -86,6 +91,21 @@ public final class ModItems {
 	public static Item STARDUST_CHESTPLATE;
 	public static Item STARDUST_LEGGINGS;
 	public static Item STARDUST_BOOTS;
+
+	/** 绿晶碎片 / Greenraystans Shard — dropped by the ore, 4 make a block. */
+	public static Item GREENRAYSTANS_SHARD;
+
+	public static Item GREENRAYSTANS_ORE;
+	public static Item GREENRAYSTANS_BLOCK;
+
+	public static Item GREENRAYSTANS_PICKAXE;
+	public static Item GREENRAYSTANS_AXE;
+	public static Item GREENRAYSTANS_SWORD;
+
+	public static Item GREENRAYSTANS_HELMET;
+	public static Item GREENRAYSTANS_CHESTPLATE;
+	public static Item GREENRAYSTANS_LEGGINGS;
+	public static Item GREENRAYSTANS_BOOTS;
 
 	public static Item TITANIUM_PICKAXE;
 	public static Item TITANIUM_AXE;
@@ -209,6 +229,48 @@ public final class ModItems {
 				new Item.Properties().durability(1000000));
 
 		registerStardust();
+		registerGreenraystans();
+	}
+
+	private static void registerGreenraystans() {
+		GREENRAYSTANS_SHARD = register("greenraystans_shard", Item::new, new Item.Properties().rarity(Rarity.EPIC));
+
+		GREENRAYSTANS_ORE = register("greenraystans_ore",
+				properties -> new BlockItem(ModBlocks.GREENRAYSTANS_ORE, properties),
+				new Item.Properties());
+		GREENRAYSTANS_BLOCK = register("greenraystans_block",
+				properties -> new BlockItem(ModBlocks.GREENRAYSTANS_BLOCK, properties),
+				new Item.Properties());
+
+		GREENRAYSTANS_PICKAXE = register("greenraystans_pickaxe",
+				properties -> new GreenraystansPickaxeItem(ModTiers.GREENRAYSTANS_PICKAXE, properties),
+				unbreakableTool(DiggerItem.createAttributes(ModTiers.GREENRAYSTANS_PICKAXE, 4.0F, -2.8F)
+						.withTooltip(false)));
+
+		GREENRAYSTANS_AXE = register("greenraystans_axe",
+				properties -> new GreenraystansAxeItem(ModTiers.GREENRAYSTANS_AXE, properties),
+				unbreakableTool(DiggerItem.createAttributes(ModTiers.GREENRAYSTANS_AXE, 6.0F, -3.0F)
+						.withTooltip(false)));
+
+		// 59 + base 1 = 60 attack damage; +4.0 attack speed -> 8.0 attacks/s, five times the netherite sword's 1.6.
+		GREENRAYSTANS_SWORD = register("greenraystans_sword",
+				properties -> new GreenraystansSwordItem(ModTiers.GREENRAYSTANS_SWORD, properties),
+				unbreakableTool(SwordItem.createAttributes(ModTiers.GREENRAYSTANS_SWORD, 59, 4.0F)
+						.withTooltip(false)));
+
+		GREENRAYSTANS_HELMET = register("greenraystans_helmet",
+				GreenraystansArmorItem.helmet(ModArmorMaterials.GREENRAYSTANS), unbreakableArmor());
+		GREENRAYSTANS_CHESTPLATE = register("greenraystans_chestplate",
+				GreenraystansArmorItem.chestplate(ModArmorMaterials.GREENRAYSTANS), unbreakableArmor());
+		GREENRAYSTANS_LEGGINGS = register("greenraystans_leggings",
+				GreenraystansArmorItem.leggings(ModArmorMaterials.GREENRAYSTANS), unbreakableArmor());
+		GREENRAYSTANS_BOOTS = register("greenraystans_boots",
+				GreenraystansArmorItem.boots(ModArmorMaterials.GREENRAYSTANS), unbreakableArmor());
+	}
+
+	/** Unbreakable, non-stacking tool / weapon. */
+	private static Item.Properties unbreakableTool(ItemAttributeModifiers attributes) {
+		return unbreakableArmor().attributes(attributes);
 	}
 
 	private static void registerStardust() {

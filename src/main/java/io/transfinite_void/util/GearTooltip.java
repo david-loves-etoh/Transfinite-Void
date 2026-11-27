@@ -6,6 +6,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
@@ -30,6 +32,9 @@ import java.util.List;
  * Each line under the header gets vanilla's single-space indent ({@code CommonComponents.space()}).
  */
 public final class GearTooltip {
+	/** Style marker that lets the client renderer recognise the 存在抹除 line (the insertion is never drawn). */
+	public static final String ERASURE_MARKER = "transfinite_void:existence_erasure";
+
 	private GearTooltip() {
 	}
 
@@ -100,6 +105,39 @@ public final class GearTooltip {
 	}
 
 	/**
+	 * Highlighted mechanical line, used for 绿晶剑's 存在抹除.
+	 * <p>
+	 * The line carries no colour of its own; it is tagged through the otherwise unused {@code insertion} style so the
+	 * client renderer ({@code FontMixin}) can recognise it and draw black glyphs with a white eight-way outline using
+	 * vanilla's own {@code Font#drawInBatch8xOutline}. A client without the mod falls back to plain white text.
+	 */
+	public static void special(List<Component> tooltip, String key, Object... args) {
+		tooltip.add(Component.literal(" ")
+				.append(Component.translatable(key, args).withStyle(Style.EMPTY.withInsertion(ERASURE_MARKER))));
+	}
+
+	/** True when this rendered text is the 存在抹除 line. */
+	public static boolean isErasureLine(FormattedCharSequence sequence) {
+		boolean[] found = {false};
+
+		sequence.accept((index, style, codePoint) -> {
+			if (ERASURE_MARKER.equals(style.getInsertion())) {
+				found[0] = true;
+				return false;
+			}
+
+			return true;
+		});
+
+		return found[0];
+	}
+
+	/** Plain number for a tooltip line ("1", "4.8"), formatted like the vanilla attribute values. */
+	public static String quantity(double value) {
+		return formatNumber(value);
+	}
+
+	/**
 	 * A built-in enchantment printed exactly like a vanilla enchantment line: gray name plus the Roman level, and no
 	 * numeral for single-level enchantments such as Silk Touch. These lines sit above the slot header and are not
 	 * indented, like vanilla enchantment tooltips.
@@ -162,9 +200,9 @@ public final class GearTooltip {
 		tooltip.add(indented(line, colour));
 	}
 
-	private static Component indented(Component content, ChatFormatting colour) {
+	private static Component indented(Component content, ChatFormatting... colours) {
 		// CommonComponents.space(): vanilla prefixes every line under a slot header with one space.
-		return Component.literal(" ").append(content.copy().withStyle(colour));
+		return Component.literal(" ").append(content.copy().withStyle(colours));
 	}
 
 	private static String formatNumber(double value) {

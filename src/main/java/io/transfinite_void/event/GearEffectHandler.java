@@ -5,6 +5,7 @@ import io.transfinite_void.item.HeldEffectsItem;
 import io.transfinite_void.item.WornEffect;
 import io.transfinite_void.item.WornEffectsItem;
 import io.transfinite_void.registry.ModItems;
+import io.transfinite_void.util.AutoSmelt;
 import io.transfinite_void.util.TimeStop;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.advancements.AdvancementHolder;
@@ -44,6 +45,7 @@ public final class GearEffectHandler {
 
 	private static void tickServer(MinecraftServer server) {
 		TimeStop.validate();
+		AutoSmelt.clear();
 
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			tickPlayer(server, player);

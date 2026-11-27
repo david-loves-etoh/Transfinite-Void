@@ -67,9 +67,18 @@ public final class ModCreativeTab {
 		entries.accept(ModItems.STARDUST_BLOCK);
 		entries.accept(ModItems.STARDUST_DUST);
 		entries.accept(ModItems.STARDUST_INGOT);
+
+		// greenraystans
+		entries.accept(ModItems.GREENRAYSTANS_ORE);
+		entries.accept(ModItems.GREENRAYSTANS_BLOCK);
+		entries.accept(ModItems.GREENRAYSTANS_SHARD);
 	}
 
 	private static void equipment(FabricItemGroupEntries entries) {
+		// hand-held artefacts first
+		entries.accept(ModItems.PANTHEON);
+		entries.accept(ModItems.POCKET_WATCH);
+
 		// titanium
 		entries.accept(ModItems.TITANIUM_PICKAXE);
 		entries.accept(ModItems.TITANIUM_AXE);
@@ -98,8 +107,13 @@ public final class ModCreativeTab {
 		entries.accept(ModItems.STARDUST_LEGGINGS);
 		entries.accept(ModItems.STARDUST_BOOTS);
 
-		// hand-held artefacts
-		entries.accept(ModItems.PANTHEON);
-		entries.accept(ModItems.POCKET_WATCH);
+		// greenraystans
+		entries.accept(ModItems.GREENRAYSTANS_PICKAXE);
+		entries.accept(ModItems.GREENRAYSTANS_AXE);
+		entries.accept(ModItems.GREENRAYSTANS_SWORD);
+		entries.accept(ModItems.GREENRAYSTANS_HELMET);
+		entries.accept(ModItems.GREENRAYSTANS_CHESTPLATE);
+		entries.accept(ModItems.GREENRAYSTANS_LEGGINGS);
+		entries.accept(ModItems.GREENRAYSTANS_BOOTS);
 	}
 }

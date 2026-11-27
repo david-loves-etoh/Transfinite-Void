@@ -33,6 +33,11 @@ public final class ModBlocks {
 	/** 星陨块 / Block of Stardust. */
 	public static Block STARDUST_BLOCK;
 
+	/** 绿晶矿 / Greenraystans Ore — mining level 7, i.e. the stardust tier and above. */
+	public static Block GREENRAYSTANS_ORE;
+	/** 绿晶块 / Block of Greenraystans — 4 shards. */
+	public static Block GREENRAYSTANS_BLOCK;
+
 	private ModBlocks() {
 	}
 
@@ -102,6 +107,31 @@ public final class ModBlocks {
 				new Block(BlockBehaviour.Properties.of()
 						.mapColor(MapColor.COLOR_YELLOW)
 						.instrument(NoteBlockInstrument.CHIME)
+						.requiresCorrectToolForDrops()
+						.strength(50.0F, 1200.0F)
+						.sound(SoundType.STONE)));
+
+		// Mining level 7: listed in #minecraft:needs_diamond_tool, #incorrect_for_diamond_tool,
+		// #incorrect_for_netherite_tool, #transfinite_void:incorrect_for_titanium_tool and
+		// #transfinite_void:incorrect_for_cyanisidian_tool, so only the stardust (7) and greenraystans (8) tiers can
+		// take drops.
+		GREENRAYSTANS_ORE = Registry.register(
+				BuiltInRegistries.BLOCK,
+				TransfiniteVoid.id("greenraystans_ore"),
+				new DropExperienceBlock(UniformInt.of(10, 25),
+						BlockBehaviour.Properties.of()
+								.mapColor(MapColor.COLOR_GREEN)
+								.instrument(NoteBlockInstrument.BELL)
+								.requiresCorrectToolForDrops()
+								.strength(165.0F, 3600.0F)
+								.sound(SoundType.STONE)));
+
+		GREENRAYSTANS_BLOCK = Registry.register(
+				BuiltInRegistries.BLOCK,
+				TransfiniteVoid.id("greenraystans_block"),
+				new Block(BlockBehaviour.Properties.of()
+						.mapColor(MapColor.COLOR_GREEN)
+						.instrument(NoteBlockInstrument.BELL)
 						.requiresCorrectToolForDrops()
 						.strength(50.0F, 1200.0F)
 						.sound(SoundType.STONE)));

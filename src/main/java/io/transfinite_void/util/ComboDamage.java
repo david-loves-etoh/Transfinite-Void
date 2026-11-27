@@ -24,7 +24,13 @@ public final class ComboDamage {
 	 * @param depth  1 for the first combo step
 	 */
 	public static void tryCombo(ServerLevel level, LivingEntity target, LivingEntity attacker, float damage, int depth) {
-		if (depth > MAX_DEPTH || damage <= 0.0F || !target.isAlive() || level.random.nextFloat() >= CHANCE) {
+		tryCombo(level, target, attacker, damage, depth, CHANCE);
+	}
+
+	/** Same chain with an explicit trigger chance (the 绿晶剑 uses 15%). */
+	public static void tryCombo(ServerLevel level, LivingEntity target, LivingEntity attacker, float damage, int depth,
+			float chance) {
+		if (depth > MAX_DEPTH || damage <= 0.0F || !target.isAlive() || level.random.nextFloat() >= chance) {
 			return;
 		}
 
@@ -35,7 +41,7 @@ public final class ComboDamage {
 		target.invulnerableTime = 0;
 
 		if (target.hurt(source, damage)) {
-			tryCombo(level, target, attacker, damage * 2.0F, depth + 1);
+			tryCombo(level, target, attacker, damage * 2.0F, depth + 1, chance);
 		}
 	}
 }

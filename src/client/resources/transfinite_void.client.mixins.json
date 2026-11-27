@@ -3,6 +3,7 @@
 	"package": "io.transfinite_void.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"FontMixin",
 		"GuiMixin"
 	],
 	"injectors": {

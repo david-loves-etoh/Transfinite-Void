@@ -68,8 +68,17 @@ public abstract class GuiMixin {
 
 		ci.cancel();
 
+		// 21-40 max health: vanilla draws two rows of hearts (height - 39 and height - 49), so the armour row has to
+		// move one row up. Above 40 our own single-row health bar replaces the hearts, so the armour row goes back.
+		float maxHealth = player.getMaxHealth();
+		int y = graphics.guiHeight() - ARMOR_ROW_OFFSET;
+
+		if (maxHealth > 20.0F && maxHealth <= HEALTH_THRESHOLD) {
+			y -= BAR_HEIGHT + 1;
+		}
+
 		// The armour bar is always drawn completely filled; the value itself is written on the bar.
-		drawBar(graphics, ARMOR_SPRITE, graphics.guiWidth() / 2 - 91, graphics.guiHeight() - ARMOR_ROW_OFFSET,
+		drawBar(graphics, ARMOR_SPRITE, graphics.guiWidth() / 2 - 91, y,
 				1.0F, COLOUR_ARMOR, String.valueOf(armor));
 	}
 

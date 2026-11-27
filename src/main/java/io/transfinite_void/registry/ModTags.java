@@ -19,6 +19,8 @@ public final class ModTags {
 			TagKey.create(Registries.BLOCK, TransfiniteVoid.id("incorrect_for_cyanisidian_tool"));
 	public static final TagKey<Block> INCORRECT_FOR_STARDUST_TOOL =
 			TagKey.create(Registries.BLOCK, TransfiniteVoid.id("incorrect_for_stardust_tool"));
+	public static final TagKey<Block> INCORRECT_FOR_GREENRAYSTANS_TOOL =
+			TagKey.create(Registries.BLOCK, TransfiniteVoid.id("incorrect_for_greenraystans_tool"));
 
 	private ModTags() {
 	}

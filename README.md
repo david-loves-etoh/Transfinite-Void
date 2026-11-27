@@ -61,12 +61,32 @@ Textures use a hand-built deep-blue/yellow material with a horizontal motion-blu
 generator): the block is the raw material, the ore is that material in vanilla stone, tools/armour are vanilla iron
 shapes painted with it (wood handles kept).
 
+## Greenraystans content (绿晶)
+
+| Content | Notes |
+|---|---|
+| 绿晶矿 `greenraystans_ore` | Mining level 7 — listed in `#minecraft:needs_diamond_tool`, `#incorrect_for_diamond_tool`, `#incorrect_for_netherite_tool`, `#transfinite_void:incorrect_for_titanium_tool` and `#incorrect_for_cyanisidian_tool`, so only the stardust (7) and greenraystans (8) tiers take drops. Hardness/blast 165 / 3600, 10-25 XP. Drops 绿晶碎片. **No world generation.** |
+| 绿晶碎片 `greenraystans_shard` | Olivine sphere. 4 shards <-> 1 block. Repair material for the whole set. |
+| 绿晶块 `greenraystans_block` | 2x2 shards. It is the crafting material of every tool / armour piece: vanilla patterns, blocks as the material, shards where vanilla uses sticks. |
+| 绿晶镐 `greenraystans_pickaxe` | Unbreakable. Mining level 8, 162.0 speed (3x the stardust pickaxe's 54.0), built-in Fortune V (a real enchantment component, so it applies to netherite-tier blocks too) and auto-smelting of every drop. |
+| 绿晶斧 `greenraystans_axe` | Unbreakable. Mining level 8, 140.0 speed (2x the stardust axe's 70.0). |
+| 绿晶剑 `greenraystans_sword` | Unbreakable. 60 attack damage, attack speed 8.0/s (five times a netherite sword's 1.6 — i.e. its cooldown /5), +30 true damage, 15% recursive double-damage combo, `1 存在抹除` (each hit permanently drains 1 point of the target's maximum health, **no cap**), and on hit: Poison III / Wither III / Bleeding III for 60 s plus one tick (0.05 s) of Instant Damage III. |
+| 绿晶头盔 `greenraystans_helmet` | Unbreakable. +50 armour, +10 toughness, +10 max health, +10 magic/true defence. Worn: Water Breathing V, Haste V. |
+| 绿晶胸甲 `greenraystans_chestplate` | Unbreakable. +88 armour, +16 toughness, +18 max health, +24 magic/true defence. Worn: Hero of the Village III, Ascension X, Health Boost X, Regeneration V. |
+| 绿晶护腿 `greenraystans_leggings` | Unbreakable. +60 armour, +6 toughness, +8 max health, +4 magic/true defence. Worn: Jump Boost IV, Slow Falling. |
+| 绿晶靴子 `greenraystans_boots` | Unbreakable. +30 armour, +10 toughness, +30 max health, +4 magic/true defence. Worn: Speed V. |
+
+The armour implements `MagicDefenseItem`, the same interface the stardust pieces use, so the magic / true-damage
+reduction of both sets adds together in the `LivingEntityMixin`. Auto-smelting lives in `AutoSmelt` + `BlockMixin`:
+`Item#mineBlock` raises a thread-local flag before the loot table is rolled and `Block#popResource` swaps each dropped
+stack for its furnace result.
+
 ## Creative tabs
 
 `transfinite_void:materials` (超限虚空-材料) holds every ore / ingot / block / plate / rod / core / dust;
-`transfinite_void:equipment` (超限虚空-装备) holds all tools, weapons, armour and the two hand-held artefacts
-(万神殿 `pantheon`, 高维怀表 `pocket_watch`). Potions are not in either tab — vanilla's *Food & Drinks* tab generates
-them from the potion registry.
+`transfinite_void:equipment` (超限虚空-装备) starts with the two hand-held artefacts (万神殿 `pantheon`, 高维怀表
+`pocket_watch`) and then lists every tool, weapon and armour piece. Potions are not in either tab — vanilla's
+*Food & Drinks* tab generates them from the potion registry.
 
 ## Artefacts
 
@@ -90,7 +110,7 @@ and armour icons are drawn untouched.
 | Bar | Shown when | Layout | Fill | Text |
 |---|---|---|---|---|
 | Health | max health > 40 (more than two rows of hearts) | vanilla health row: x = width/2 - 91, y = height - 39 | red `0xFFD32F2F` from the left, remainder black | `current/max` (rounded), white |
-| Armour | armour > 20 (more than one row of icons) | vanilla armour row: x = width/2 - 91, y = height - 49 | always completely filled, grey `0xFFB0B0B0` | armour value, white |
+| Armour | armour > 20 (more than one row of icons) | vanilla armour row: x = width/2 - 91, y = height - 49 — but at max health 21-40, where vanilla still draws two rows of hearts, the bar moves one row up (height - 59) and returns to height - 49 once the health bar takes over above 40 | always completely filled, grey `0xFFB0B0B0` | armour value, white |
 
 Both bars are 81 px wide in total, so they line up exactly with the vanilla rows: a 9x9 vanilla HUD sprite
 (`hud/heart/full` / `hud/armor_full`, the very same sprites the vanilla HUD blits) as the left icon, a 2 px gap, then a
@@ -109,9 +129,16 @@ Every tool, weapon and armour piece renders its block through `GearTooltip`, in 
 在主手时： / 戴在头上时： / 穿在身上时： / 穿在腿上时： / 穿在脚上时：
  +N 护甲值  /  +N 盔甲韧性  /  +N 最大生命值  /  +N 魔法/真实伤害减免  /  +N 击退抗性 …
  30 攻击伤害 / 4.8 攻击速度                (vanilla attribute "equals" lines, dark green)
+ 1 存在抹除                                (special line: black glyphs, white outline — see below)
  连锁挖掘 … / 经验修补效率 x2 …             (ability lines, gray)
  水下呼吸 III / 急迫 III                   (continuous effects, level I prints without a numeral)
 ```
+
+The 存在抹除 line is the one place where vanilla text styling is not enough: the tooltip component only carries an
+invisible `insertion` tag (`GearTooltip.ERASURE_MARKER`), and the client `FontMixin` recognises that tag inside
+`Font#drawInBatch(FormattedCharSequence, …)` and redraws the line with vanilla's own eight-direction outline renderer
+(`Font#drawInBatch8xOutline`) — text `0xFF000000`, outline `0xFFFFFFFF`. On a client without the mod the line simply
+falls back to plain white text.
 
 The vanilla attribute tooltip is switched off for mod gear (`attributes(...).withTooltip(false)`) so the lines above are
 the only ones shown. `WornEffectsItem` / `HeldEffectsItem` hold the effect lists on the item itself, and the single
@@ -140,6 +167,10 @@ the only ones shown. `WornEffectsItem` / `HeldEffectsItem` hold the effect lists
   the previous `daylightCycle` gamerule value and `ServerLevelMixin` skips the level's entity tick entirely for every
   non-player entity while it is active — freezing at `Entity#tick` is not enough, because `LivingEntity#tick` runs its
   AI around `super.tick()` and every entity class overrides `tick()`.
+* **Attribute caps** — vanilla clamps armour to 30 points and armour toughness to 20, which every late-game set
+  exceeds. `AttributeCaps.widen()` (called from both entrypoints, using the `RangedAttributeAccessor` mixin on the
+  private `maxValue` field) lifts armour / toughness to 1024 and max health to 4096. Note the vanilla damage formula
+  still limits the *reduction* to 20 armour-equivalent, so values above that are display/attribute values.
 * Effect HUD icons live at `assets/transfinite_void/textures/mob_effect/ascension.png` and `bleeding.png` (18x18).
   1.21 resolves the sprite from the effect's registry key, and the vanilla `mob_effects` atlas is a directory source, so
   a plain PNG in the mod namespace is enough.
