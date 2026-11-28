@@ -163,5 +163,6 @@
   "item.transfinite_void.greenraystans_boots": "Greenraystans Boots",
   "tooltip.transfinite_void.auto_smelt": "Auto-smelts everything it breaks",
   "tooltip.transfinite_void.greenraystans_hit": "On hit: Poison III for %s min, Wither III for %s min, Bleeding III for %s min, 0.05 s of Instant Damage III",
-  "tooltip.transfinite_void.existence_erasure": "%s Existence Erasure"
+  "tooltip.transfinite_void.existence_erasure": "%s Existence Erasure",
+  "block.transfinite_void.ore_realm_portal": "Ore Realm Portal"
 }

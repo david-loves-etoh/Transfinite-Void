@@ -22,6 +22,10 @@ public final class ModTags {
 	public static final TagKey<Block> INCORRECT_FOR_GREENRAYSTANS_TOOL =
 			TagKey.create(Registries.BLOCK, TransfiniteVoid.id("incorrect_for_greenraystans_tool"));
 
+	/** Blocks that can form a 圆石传送门 frame ({@code minecraft:cobblestone}). */
+	public static final TagKey<Block> ORE_REALM_PORTAL_FRAME =
+			TagKey.create(Registries.BLOCK, TransfiniteVoid.id("ore_realm_portal_frame"));
+
 	private ModTags() {
 	}
 }

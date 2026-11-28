@@ -1,6 +1,7 @@
 package io.transfinite_void.registry;
 
 import io.transfinite_void.TransfiniteVoid;
+import io.transfinite_void.block.OreRealmPortalBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -37,6 +38,9 @@ public final class ModBlocks {
 	public static Block GREENRAYSTANS_ORE;
 	/** 绿晶块 / Block of Greenraystans — 4 shards. */
 	public static Block GREENRAYSTANS_BLOCK;
+
+	/** 矿域传送门 / Ore Realm Portal — no collision, teleports players between the overworld and 矿域. */
+	public static Block ORE_REALM_PORTAL;
 
 	private ModBlocks() {
 	}
@@ -135,5 +139,16 @@ public final class ModBlocks {
 						.requiresCorrectToolForDrops()
 						.strength(50.0F, 1200.0F)
 						.sound(SoundType.STONE)));
+
+		ORE_REALM_PORTAL = Registry.register(
+				BuiltInRegistries.BLOCK,
+				TransfiniteVoid.id("ore_realm_portal"),
+				new OreRealmPortalBlock(BlockBehaviour.Properties.of()
+						.mapColor(MapColor.COLOR_PURPLE)
+						.noCollission()
+						.noOcclusion()
+						.lightLevel(state -> 11)
+						.strength(-1.0F, 3600000.0F)
+						.sound(SoundType.GLASS)));
 	}
 }

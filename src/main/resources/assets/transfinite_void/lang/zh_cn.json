@@ -163,5 +163,6 @@
   "item.transfinite_void.greenraystans_boots": "绿晶靴子",
   "tooltip.transfinite_void.auto_smelt": "自动烧炼挖掘产物",
   "tooltip.transfinite_void.greenraystans_hit": "对对方造成 %s 分钟中毒 III、%s 分钟凋零 III、%s 分钟流血 III、0.05 秒瞬间伤害 III",
-  "tooltip.transfinite_void.existence_erasure": "%s 存在抹除"
+  "tooltip.transfinite_void.existence_erasure": "%s 存在抹除",
+  "block.transfinite_void.ore_realm_portal": "矿域传送门"
 }

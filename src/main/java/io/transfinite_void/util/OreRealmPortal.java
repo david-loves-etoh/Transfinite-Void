@@ -1,0 +1,282 @@
+package io.transfinite_void.util;
+
+import io.transfinite_void.TransfiniteVoid;
+import io.transfinite_void.registry.ModBlocks;
+import io.transfinite_void.registry.ModTags;
+import io.transfinite_void.worldgen.OreRealmChunkGenerator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+
+/**
+ * 圆石传送门 / cobblestone portal — frame detection, activation and the actual teleport into 矿域.
+ * <p>
+ * A frame is built out of {@code #transfinite_void:ore_realm_portal_frame} (cobblestone) around a rectangular hole of
+ * at least 2x3. Right-clicking the frame with flint and steel fills the hole with portal blocks and detonates a crater
+ * at the matching coordinates in 矿域, so the player does not arrive inside solid cobblestone.
+ */
+public final class OreRealmPortal {
+	public static final ResourceKey<Level> ORE_REALM_KEY =
+			ResourceKey.create(Registries.DIMENSION, TransfiniteVoid.id("ore_realm"));
+
+	/** 10 seconds, so arriving inside the return portal does not bounce the player straight back. */
+	public static final int COOLDOWN = 200;
+	public static final float ACTIVATION_EXPLOSION_RADIUS = 5.0F;
+	/** Largest interior the frame scanner accepts, per side. */
+	private static final int MAX_SIZE = 21;
+	private static final int MIN_WIDTH = 2;
+	private static final int MIN_HEIGHT = 3;
+
+	private OreRealmPortal() {
+	}
+
+	/** @return {@code true} when a portal was created (and the destination prepared). */
+	public static boolean tryActivate(ServerLevel level, BlockPos clicked, ServerPlayer player) {
+		if (!level.getBlockState(clicked).is(ModTags.ORE_REALM_PORTAL_FRAME)) {
+			return false;
+		}
+
+		for (Direction direction : Direction.values()) {
+			PortalRect rect = findPortal(level, clicked.relative(direction));
+
+			if (rect == null) {
+				continue;
+			}
+
+			if (fill(level, rect)) {
+				prepareDestination(level.getServer(), rect.interiorBottomLeft);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** Swaps the interior of a validated frame for portal blocks. */
+	private static boolean fill(ServerLevel level, PortalRect rect) {
+		for (int w = 0; w < rect.width; w++) {
+			for (int h = 0; h < rect.height; h++) {
+				BlockPos pos = rect.interiorBottomLeft.relative(rect.right, w).above(h);
+				level.setBlockAndUpdate(pos, ModBlocks.ORE_REALM_PORTAL.defaultBlockState());
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Detonates a crater at the matching coordinates in 矿域 (same X/Z, source Y) and builds a complete cobblestone
+	 * portal next to it, so the player can always come back.
+	 */
+	private static void prepareDestination(MinecraftServer server, BlockPos source) {
+		if (server == null) {
+			return;
+		}
+
+		ServerLevel realm = server.getLevel(ORE_REALM_KEY);
+
+		if (realm == null) {
+			return;
+		}
+
+		BlockPos target = destination(realm, source.getX(), source.getY(), source.getZ());
+		realm.getChunk(target);
+		realm.explode(null, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D,
+				ACTIVATION_EXPLOSION_RADIUS, Level.ExplosionInteraction.BLOCK);
+
+		buildPortal(realm, target.offset(3, 0, 0));
+	}
+
+	/** A real 2x3 portal: cobblestone ring, portal blocks inside, clear air around it. */
+	private static void buildPortal(ServerLevel level, BlockPos interior) {
+		BlockState frame = Blocks.COBBLESTONE.defaultBlockState();
+		BlockState portal = ModBlocks.ORE_REALM_PORTAL.defaultBlockState();
+
+		for (int dx = -2; dx <= 3; dx++) {
+			for (int dy = -2; dy <= 4; dy++) {
+				for (int dz = -2; dz <= 2; dz++) {
+					level.setBlockAndUpdate(interior.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+				}
+			}
+		}
+
+		for (int w = -1; w <= MIN_WIDTH; w++) {
+			level.setBlockAndUpdate(interior.offset(w, -1, 0), frame);
+			level.setBlockAndUpdate(interior.offset(w, MIN_HEIGHT, 0), frame);
+		}
+
+		for (int h = 0; h < MIN_HEIGHT; h++) {
+			level.setBlockAndUpdate(interior.offset(-1, h, 0), frame);
+			level.setBlockAndUpdate(interior.offset(MIN_WIDTH, h, 0), frame);
+		}
+
+		for (int w = 0; w < MIN_WIDTH; w++) {
+			for (int h = 0; h < MIN_HEIGHT; h++) {
+				level.setBlockAndUpdate(interior.offset(w, h, 0), portal);
+			}
+		}
+	}
+
+	/** Teleports the player in or out of 矿域, opening a small pocket first so arrival is never suffocating. */
+	public static void teleport(ServerPlayer player, Level source, BlockPos portalPos) {
+		MinecraftServer server = player.getServer();
+
+		if (server == null) {
+			return;
+		}
+
+		boolean leavingRealm = source.dimension().equals(ORE_REALM_KEY);
+		ServerLevel target = server.getLevel(leavingRealm ? Level.OVERWORLD : ORE_REALM_KEY);
+
+		if (target == null) {
+			return;
+		}
+
+		BlockPos destination = destination(target, portalPos.getX(), portalPos.getY(), portalPos.getZ());
+		target.getChunk(destination);
+		openPocket(target, destination);
+
+		player.teleportTo(target, destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D,
+				player.getYRot(), player.getXRot());
+		player.setPortalCooldown(COOLDOWN);
+	}
+
+	/** Same X/Z, Y clamped into the target's build range. */
+	private static BlockPos destination(Level level, int x, int y, int z) {
+		int minY = level.getMinBuildHeight() + 4;
+		int maxY = level.getMaxBuildHeight() - 8;
+
+		return new BlockPos(x, Math.max(minY, Math.min(maxY, y)), z);
+	}
+
+	/** Clears a 3x3x3 pocket when the arrival spot is not free-standing air. */
+	private static void openPocket(ServerLevel level, BlockPos centre) {
+		if (level.getBlockState(centre).isAir() && level.getBlockState(centre.above()).isAir()) {
+			return;
+		}
+
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				for (int dy = 0; dy <= 2; dy++) {
+					BlockPos pos = centre.offset(dx, dy, dz);
+					level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				}
+			}
+		}
+	}
+
+	private static PortalRect findPortal(Level level, BlockPos origin) {
+		if (!isInterior(level, origin)) {
+			return null;
+		}
+
+		PortalRect xAxis = scan(level, origin, Direction.Axis.X);
+
+		if (xAxis != null) {
+			return xAxis;
+		}
+
+		return scan(level, origin, Direction.Axis.Z);
+	}
+
+	private static PortalRect scan(Level level, BlockPos origin, Direction.Axis axis) {
+		Direction left = axis == Direction.Axis.X ? Direction.WEST : Direction.NORTH;
+		Direction right = left.getOpposite();
+
+		int leftWidth = 0;
+
+		while (leftWidth < MAX_SIZE && isInterior(level, origin.relative(left, leftWidth + 1))) {
+			leftWidth++;
+		}
+
+		int rightWidth = 0;
+
+		while (rightWidth < MAX_SIZE && isInterior(level, origin.relative(right, rightWidth + 1))) {
+			rightWidth++;
+		}
+
+		int down = 0;
+
+		while (down < MAX_SIZE && isInterior(level, origin.relative(Direction.DOWN, down + 1))) {
+			down++;
+		}
+
+		int up = 0;
+
+		while (up < MAX_SIZE && isInterior(level, origin.relative(Direction.UP, up + 1))) {
+			up++;
+		}
+
+		int width = leftWidth + rightWidth + 1;
+		int height = down + up + 1;
+
+		if (width < MIN_WIDTH || height < MIN_HEIGHT) {
+			return null;
+		}
+
+		BlockPos bottomLeft = origin.relative(left, leftWidth).relative(Direction.DOWN, down);
+
+		// the whole rectangle must be open
+		for (int w = 0; w < width; w++) {
+			for (int h = 0; h < height; h++) {
+				if (!isInterior(level, bottomLeft.relative(right, w).above(h))) {
+					return null;
+				}
+			}
+		}
+
+		// and it must be ringed by frame blocks
+		for (int w = 0; w < width; w++) {
+			if (!isFrame(level, bottomLeft.relative(right, w).below())) {
+				return null;
+			}
+
+			if (!isFrame(level, bottomLeft.relative(right, w).above(height))) {
+				return null;
+			}
+		}
+
+		for (int h = 0; h < height; h++) {
+			if (!isFrame(level, bottomLeft.relative(left).above(h))) {
+				return null;
+			}
+
+			if (!isFrame(level, bottomLeft.relative(right, width).above(h))) {
+				return null;
+			}
+		}
+
+		return new PortalRect(bottomLeft, right, width, height);
+	}
+
+	private static boolean isInterior(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+
+		if (state.is(ModBlocks.ORE_REALM_PORTAL)) {
+			return true;
+		}
+
+		if (!state.isAir()) {
+			return false;
+		}
+
+		FluidState fluid = state.getFluidState();
+
+		return fluid.isEmpty();
+	}
+
+	private static boolean isFrame(Level level, BlockPos pos) {
+		return level.getBlockState(pos).is(ModTags.ORE_REALM_PORTAL_FRAME);
+	}
+
+	private record PortalRect(BlockPos interiorBottomLeft, Direction right, int width, int height) {
+	}
+}

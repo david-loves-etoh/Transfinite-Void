@@ -1,0 +1,10 @@
+{
+  "type": "transfinite_void:ore_realm",
+  "generator": {
+    "type": "transfinite_void:ore_realm",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "transfinite_void:ore_realm"
+    }
+  }
+}
