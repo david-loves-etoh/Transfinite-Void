@@ -45,6 +45,8 @@ public class OreRealmChunkGenerator extends ChunkGenerator {
 
 	private static final BlockState COBBLESTONE = Blocks.COBBLESTONE.defaultBlockState();
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+	/** 基岩地板: nothing can fall out of the realm. */
+	private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
 
 	private static List<Vein> veins;
 
@@ -103,7 +105,17 @@ public class OreRealmChunkGenerator extends ChunkGenerator {
 
 				for (int y = MIN_Y; y < MIN_Y + HEIGHT; y++) {
 					cursor.set(worldX, y, worldZ);
-					chunk.setBlockState(cursor, isHollow(worldX, y, worldZ) ? AIR : COBBLESTONE, false);
+
+					BlockState state;
+
+					if (y == MIN_Y) {
+						// The realm is open to the void at y = 0, so the bottom layer is unbreakable bedrock.
+						state = BEDROCK;
+					} else {
+						state = isHollow(worldX, y, worldZ) ? AIR : COBBLESTONE;
+					}
+
+					chunk.setBlockState(cursor, state, false);
 				}
 			}
 		}

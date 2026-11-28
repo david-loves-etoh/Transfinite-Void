@@ -76,7 +76,7 @@ public final class ModBlocks {
 				TransfiniteVoid.id("cyanisidian_ore"),
 				new DropExperienceBlock(UniformInt.of(5, 12),
 						BlockBehaviour.Properties.of()
-								.mapColor(MapColor.COLOR_CYAN)
+								.mapColor(MapColor.STONE)
 								.instrument(NoteBlockInstrument.BASEDRUM)
 								.requiresCorrectToolForDrops()
 								.strength(165.0F, 3600.0F)

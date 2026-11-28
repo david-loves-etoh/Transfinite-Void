@@ -152,8 +152,6 @@
   "message.transfinite_void.time_paused": "Time frozen",
   "message.transfinite_void.time_resumed": "Time resumed",
   "item.transfinite_void.greenraystans_shard": "Greenraystans Shard",
-  "item.transfinite_void.greenraystans_ore": "Greenraystans Ore",
-  "item.transfinite_void.greenraystans_block": "Block of Greenraystans",
   "item.transfinite_void.greenraystans_pickaxe": "Greenraystans Pickaxe",
   "item.transfinite_void.greenraystans_axe": "Greenraystans Axe",
   "item.transfinite_void.greenraystans_sword": "Greenraystans Sword",
@@ -164,5 +162,7 @@
   "tooltip.transfinite_void.auto_smelt": "Auto-smelts everything it breaks",
   "tooltip.transfinite_void.greenraystans_hit": "On hit: Poison III for %s min, Wither III for %s min, Bleeding III for %s min, 0.05 s of Instant Damage III",
   "tooltip.transfinite_void.existence_erasure": "%s Existence Erasure",
-  "block.transfinite_void.ore_realm_portal": "Ore Realm Portal"
+  "block.transfinite_void.ore_realm_portal": "Ore Realm Portal",
+  "block.transfinite_void.greenraystans_ore": "Greenraystans Ore",
+  "block.transfinite_void.greenraystans_block": "Block of Greenraystans"
 }
