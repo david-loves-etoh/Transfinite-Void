@@ -135,23 +135,36 @@ while its own threshold is exceeded and then draws the bar in the same place, so
 | Command | Result |
 |---|---|
 | `gradlew build` | `build/libs/transfinite_void-<version>.jar` (+ `-sources.jar`) |
-| `gradlew build_encrypt` | `build/libs/transfinite_void-<version>_encrypted.jar` — obfuscated release jar |
+| `gradlew build_encrypt [method]` | `build/libs/transfinite_void-<version>_encrypted_<method>.jar` |
 
-`build_encrypt` runs `remapJar`, then ProGuard 7.6.1 (`com.guardsquare:proguard-base`, resolved from Maven Central)
-over the production jar:
+The encryption method can be given as an extra task name (Gradle has no positional arguments, so each method is also a
+no-op task that only selects the mode), via `-Pencrypt=<method>`, or by running the method task alone
+(`gradlew string`). Default is `heavy`; an unknown name fails the build with the list of valid methods.
 
-* every implementation class / method / field is renamed (59 of 68 classes become `io.transfinite_void.a.a`,
-  `io.transfinite_void.b.a`, …); the mixin classes, `TransfiniteVoid` and `TransfiniteVoidClient` keep their names
-  because `fabric.mod.json` and `*.mixins.json` reference them as strings;
-* `LineNumberTable`, `LocalVariableTable` and `SourceFile` are stripped (not in `-keepattributes`), so a decompiler
-  produces no line numbers and no local variable names;
-* no sources are packaged, and the jar never contains `.java` files.
+| method | string encryption | class rename | member rename | debug strip | watermark |
+|---|---|---|---|---|---|
+| `debug` | — | — | — | yes | yes |
+| `light` | — | yes | — | yes | yes |
+| `string` | yes | — | — | yes | yes |
+| `proguard` | — | yes | yes | yes | yes |
+| `heavy` (default) | yes | yes | yes | yes | yes |
 
-The renaming map is written to `build/reports/encrypt-mapping.txt` (kept out of `build/libs`, so publishing the jar
-can never leak it) — keep it if you need to debug a stack trace from a release build.
+* **string encryption** — `buildSrc/.../EncryptTool` rewrites every `LDC "…"` of the mod's classes with ASM into
+  `StringCipher.d("<base64+xor>")`; the decoder lives in `io.transfinite_void.util.StringCipher`. Every rewritten class
+  is verified with ASM's `BasicVerifier` before it is written, so a broken build fails instead of shipping bad bytecode.
+* **rename** — ProGuard 7.6.1 (`com.guardsquare:proguard-base`); the two entrypoints and all seven mixin classes are
+  kept by name because `fabric.mod.json` / `*.mixins.json` reference them as strings.
+* **debug strip** — `LineNumberTable` / `LocalVariableTable` / `SourceFile` are dropped, so decompiled output has no line
+  numbers and no local names.
+* **watermark** — manifest attributes `Transfinite-Void-Encryption` / `Transfinite-Void-Build` plus
+  `META-INF/transfinite_void/encrypt.txt`.
+
+Each method writes its renaming map to `build/reports/encrypt-mapping-<method>.txt` (kept out of `build/libs` so
+publishing the jar can never leak it) — keep it if you have to read a release stack trace.
 
 Note that a mod jar cannot be *encrypted*: the loader/JVM has to read the bytecode, so whatever you unzip is loadable
-bytecode. Obfuscation is what makes unzipping/decompiling useless, not encryption.
+bytecode. The methods above stack everything a loader-resident jar can actually have; they make unzipping/decompiling
+useless rather than mathematically impossible.
 
 ## Tooltip format (all gear)
 

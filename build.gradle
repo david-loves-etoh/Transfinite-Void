@@ -98,80 +98,53 @@ publishing {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// 加密构建 / encrypted build
-//
-// A mod jar has to stay loadable, so the bytecode cannot be encrypted — the answer is obfuscation:
-// every implementation class/method/field is renamed, the mixin classes and the two entrypoints keep their
-// names (they are referenced as strings in fabric.mod.json / *.mixins.json), the debug attributes are stripped
-// and no sources are packaged.
-//   gradlew build_encrypt -> build/libs/transfinite_void-<version>_encrypted.jar
-// ---------------------------------------------------------------------------
-configurations {
-	proguardEncrypt
-}
+import io.transfinite_void.build.EncryptTool
 
-dependencies {
-	proguardEncrypt "com.guardsquare:proguard-base:7.6.1"
+// ---------------------------------------------------------------------------
+// 加密构建 / protected builds
+//
+//   gradlew build_encrypt [method]        (also: gradlew build_encrypt -Pencrypt=method)
+//   methods: debug | light | string | proguard | heavy      (default: heavy)
+//   output:  build/libs/transfinite_void-<version>_encrypted_<method>.jar
+//
+// A mod jar has to stay loadable, so the bytecode cannot be encrypted — these methods stack the protections that a
+// loader-resident jar can actually have: string-constant encryption, renaming, debug stripping and a watermark.
+// ---------------------------------------------------------------------------
+def encryptMethods = EncryptTool.METHODS
+def requestedTaskNames = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+def cliMethod = requestedTaskNames.find { encryptMethods.contains(it) }
+def encryptMethod = (findProperty('encrypt')?.toString() ?: cliMethod ?: 'heavy')
+
+if (!encryptMethods.contains(encryptMethod)) {
+	throw new GradleException("未知加密方式 '${encryptMethod}'，可选: ${encryptMethods.join(' / ')}")
 }
 
 def encryptInput = tasks.named('remapJar').flatMap { it.archiveFile }.get().asFile
-def encryptOutput = layout.buildDirectory.file("libs/${project.name}-${version}_encrypted.jar").get().asFile
-def encryptMapping = layout.buildDirectory.file("reports/encrypt-mapping.txt").get().asFile
-def encryptConfig = layout.buildDirectory.file('proguard-encrypt.pro').get().asFile
+def encryptOutput = layout.buildDirectory.file("libs/${project.name}-${version}_encrypted_${encryptMethod}.jar").get().asFile
+def encryptMapping = layout.buildDirectory.file("reports/encrypt-mapping-${encryptMethod}.txt").get().asFile
+def encryptWork = layout.buildDirectory.dir('encrypt').get().asFile
 
-tasks.register('build_encrypt', JavaExec) {
+tasks.register('build_encrypt') {
 	group = 'build'
-	description = 'Obfuscated production jar: build/libs/transfinite_void-<version>_encrypted.jar'
+	description = "Protected release jar, method '${encryptMethod}' -> ${encryptOutput.name}"
 	dependsOn tasks.named('remapJar')
-
-	classpath = configurations.proguardEncrypt
-	mainClass = 'proguard.ProGuard'
-	args "@${encryptConfig.absolutePath}"
 
 	inputs.file(encryptInput)
 	outputs.file(encryptOutput)
 
-	doFirst {
-		encryptOutput.delete()
-		encryptMapping.parentFile.mkdirs()
-		encryptMapping.delete()
-		encryptConfig.parentFile.mkdirs()
-		encryptConfig.text = """
--injars '${encryptInput.absolutePath}'
--outjars '${encryptOutput.absolutePath}'
--printmapping '${encryptMapping.absolutePath}'
-
--dontshrink
--dontoptimize
--dontpreverify
--dontwarn
--ignorewarnings
--dontnote
--dontusemixedcaseclassnames
--keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions
-
-# referenced as strings by fabric.mod.json
--keep class io.transfinite_void.TransfiniteVoid { *; }
--keep class io.transfinite_void.client.TransfiniteVoidClient { *; }
-
-# referenced as strings by transfinite_void.mixins.json / transfinite_void.client.mixins.json
--keep class io.transfinite_void.mixin.** { *; }
--keep class io.transfinite_void.client.mixin.** { *; }
-
-# records are read through their generated accessors
--keepclassmembers class * extends java.lang.Record { <fields>; }
-
-# mixin handlers must keep their annotations
--keepclassmembers class * { @org.spongepowered.asm.mixin.* <methods>; }
-""".stripIndent()
-	}
-
 	doLast {
-		if (!encryptOutput.exists()) {
-			throw new GradleException("ProGuard produced no jar: ${encryptOutput}")
-		}
+		encryptMapping.parentFile.mkdirs()
+		encryptOutput.delete()
+		encryptMapping.delete()
+		EncryptTool.run(encryptMethod, encryptInput, encryptOutput, encryptWork, encryptMapping)
+		println "加密构建完成 [${encryptMethod}]: ${encryptOutput} (${encryptOutput.length()} bytes)"
+	}
+}
 
-		println "加密构建完成: ${encryptOutput} (${encryptOutput.length()} bytes)"
+encryptMethods.each { methodName ->
+	tasks.register(methodName) {
+		group = 'encryption'
+		description = "Selects the '${methodName}' encryption method: gradlew build_encrypt ${methodName}"
+		dependsOn tasks.named('build_encrypt')
 	}
 }
