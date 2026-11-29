@@ -141,23 +141,38 @@ The encryption method can be given as an extra task name (Gradle has no position
 no-op task that only selects the mode), via `-Pencrypt=<method>`, or by running the method task alone
 (`gradlew string`). Default is `heavy`; an unknown name fails the build with the list of valid methods.
 
-| method | string encryption | class rename | member rename | debug strip | watermark |
-|---|---|---|---|---|---|
-| `debug` | — | — | — | yes | yes |
-| `light` | — | yes | — | yes | yes |
-| `string` | yes | — | — | yes | yes |
-| `proguard` | — | yes | yes | yes | yes |
-| `heavy` (default) | yes | yes | yes | yes | yes |
+| method | strings | pooled strings | numbers | junk | rename | confusable names | attribute strip | watermark |
+|---|---|---|---|---|---|---|---|---|
+| `debug` | — | — | — | — | none | — | debug only | yes |
+| `light` | — | — | — | — | classes only | — | debug only | yes |
+| `string` | yes | — | — | — | none | — | debug only | yes |
+| `proguard` | — | — | — | — | full | — | debug only | yes |
+| `heavy` (default) | yes | — | — | — | full | — | debug only | yes |
+| `numbers` | — | — | yes | — | full | — | debug only | yes |
+| `array` | — | yes | yes | — | full | — | debug only | yes |
+| `flow` | — | — | — | yes | full | — | debug only | yes |
+| `confuse` | — | — | — | — | full | yes (+ repackage) | debug only | yes |
+| `extreme` | — | yes | yes | yes | full | yes (+ repackage) | + Signature/InnerClasses/EnclosingMethod | yes |
 
-* **string encryption** — `buildSrc/.../EncryptTool` rewrites every `LDC "…"` of the mod's classes with ASM into
-  `StringCipher.d("<base64+xor>")`; the decoder lives in `io.transfinite_void.util.StringCipher`. Every rewritten class
-  is verified with ASM's `BasicVerifier` before it is written, so a broken build fails instead of shipping bad bytecode.
-* **rename** — ProGuard 7.6.1 (`com.guardsquare:proguard-base`); the two entrypoints and all seven mixin classes are
-  kept by name because `fabric.mod.json` / `*.mixins.json` reference them as strings.
-* **debug strip** — `LineNumberTable` / `LocalVariableTable` / `SourceFile` are dropped, so decompiled output has no line
-  numbers and no local names.
+* **string encryption** — `EncryptTool` rewrites `LDC "…"` with ASM into `StringCipher.d("<base64+xor>")`.
+* **pooled strings** — all strings of a class move into one lazily built `String[]` (`pool$t()` calling
+  `StringCipher.batch`), and each site becomes `pool$t()[i]`. Mixin classes and interfaces fall back to the simple form,
+  because they must not gain fields or static initialisers (mixin members are merged into their targets).
+* **numbers** — integer constants are stored as `n ^ StringCipher.K` and unmasked with `GETSTATIC K; IXOR`.
+* **junk / dead code** — balanced arithmetic junk is inserted at method entry and before every return. It pads the
+  bytecode and derails naive decompilers *without* creating branch targets, so the stack map frames stay valid (no frame
+  recomputation, which would need the mapped Minecraft class hierarchy — that classpath is only available before
+  `remapJar`). Full control-flow flattening is therefore deliberately not included.
+* **rename** — ProGuard 7.6.1; the two entrypoints and all seven mixin classes are kept by name because
+  `fabric.mod.json` / `*.mixins.json` reference them as strings. `confuse` additionally repackages into `i` and uses an
+  `I/l/i`-only confusable dictionary (`GreenraystansSwordItem -> i.lIII`, its fields `lIil`, `lIii`, …).
+* **attribute strip** — `LineNumberTable`, `LocalVariableTable`, `SourceFile` always; `extreme` also drops
+  `Signature`, `InnerClasses` and `EnclosingMethod`.
 * **watermark** — manifest attributes `Transfinite-Void-Encryption` / `Transfinite-Void-Build` plus
-  `META-INF/transfinite_void/encrypt.txt`.
+  `META-INF/transfinite_void/encrypt.txt` listing the active layers.
+
+Every rewritten class is checked with ASM's `BasicVerifier` before it is written, so a transform that would produce
+invalid bytecode fails the build instead of shipping.
 
 Each method writes its renaming map to `build/reports/encrypt-mapping-<method>.txt` (kept out of `build/libs` so
 publishing the jar can never leak it) — keep it if you have to read a release stack trace.
