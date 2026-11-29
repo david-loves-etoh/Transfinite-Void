@@ -130,6 +130,29 @@ Both bars are 81 px wide in total, so they line up exactly with the vanilla rows
 `GuiMixin` (client mixin, `transfinite_void.client.mixins.json`) cancels `Gui#renderHearts` / `Gui#renderArmor` only
 while its own threshold is exceeded and then draws the bar in the same place, so food, air and XP stay untouched.
 
+## Builds
+
+| Command | Result |
+|---|---|
+| `gradlew build` | `build/libs/transfinite_void-<version>.jar` (+ `-sources.jar`) |
+| `gradlew build_encrypt` | `build/libs/transfinite_void-<version>_encrypted.jar` — obfuscated release jar |
+
+`build_encrypt` runs `remapJar`, then ProGuard 7.6.1 (`com.guardsquare:proguard-base`, resolved from Maven Central)
+over the production jar:
+
+* every implementation class / method / field is renamed (59 of 68 classes become `io.transfinite_void.a.a`,
+  `io.transfinite_void.b.a`, …); the mixin classes, `TransfiniteVoid` and `TransfiniteVoidClient` keep their names
+  because `fabric.mod.json` and `*.mixins.json` reference them as strings;
+* `LineNumberTable`, `LocalVariableTable` and `SourceFile` are stripped (not in `-keepattributes`), so a decompiler
+  produces no line numbers and no local variable names;
+* no sources are packaged, and the jar never contains `.java` files.
+
+The renaming map is written to `build/reports/encrypt-mapping.txt` (kept out of `build/libs`, so publishing the jar
+can never leak it) — keep it if you need to debug a stack trace from a release build.
+
+Note that a mod jar cannot be *encrypted*: the loader/JVM has to read the bytecode, so whatever you unzip is loadable
+bytecode. Obfuscation is what makes unzipping/decompiling useless, not encryption.
+
 ## Tooltip format (all gear)
 
 Every tool, weapon and armour piece renders its block through `GearTooltip`, in this exact order:
