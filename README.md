@@ -136,6 +136,7 @@ while its own threshold is exceeded and then draws the bar in the same place, so
 |---|---|
 | `gradlew build` | `build/libs/transfinite_void-<version>.jar` (+ `-sources.jar`) |
 | `gradlew build_encrypt [method]` | `build/libs/transfinite_void-<version>_encrypted_<method>.jar` |
+| `gradlew build_encrypt_all` | every method in one run |
 
 The encryption method can be given as an extra task name (Gradle has no positional arguments, so each method is also a
 no-op task that only selects the mode), via `-Pencrypt=<method>`, or by running the method task alone
@@ -163,16 +164,27 @@ no-op task that only selects the mode), via `-Pencrypt=<method>`, or by running 
   bytecode and derails naive decompilers *without* creating branch targets, so the stack map frames stay valid (no frame
   recomputation, which would need the mapped Minecraft class hierarchy — that classpath is only available before
   `remapJar`). Full control-flow flattening is therefore deliberately not included.
-* **rename** — ProGuard 7.6.1; the two entrypoints and all seven mixin classes are kept by name because
-  `fabric.mod.json` / `*.mixins.json` reference them as strings. `confuse` additionally repackages into `i` and uses an
-  `I/l/i`-only confusable dictionary (`GreenraystansSwordItem -> i.lIII`, its fields `lIil`, `lIii`, …).
-* **attribute strip** — `LineNumberTable`, `LocalVariableTable`, `SourceFile` always; `extreme` also drops
-  `Signature`, `InnerClasses` and `EnclosingMethod`.
+* **rename** — ProGuard 7.6.1 is used **only as a name oracle**: it computes the renaming (`-printmapping`), and the
+  renaming itself is then applied by ASM's `ClassRemapper` on the frame-preserving jar. This indirection is required
+  because ProGuard drops the `StackMapTable` attribute under `-dontpreverify`, and a class without stack map frames
+  fails verification at load time (`Expecting a stackmap frame at branch target …`).
+  * Only **static or private methods** and **non-public fields** are renamed. ProGuard runs without Minecraft's library
+    jars, so it cannot see that e.g. `ModTier#getSpeed` implements `net.minecraft…Tier#getSpeed`; renaming such a
+    method turns the interface method into an unimplemented abstract one (`AbstractMethodError` at runtime). Public /
+    protected instance methods therefore keep their names.
+  * The two entrypoints and all seven mixin classes are kept by name because `fabric.mod.json` / `*.mixins.json`
+    reference them as strings.
+  * `confuse` additionally repackages into `i` and uses an `I/l/i`-only confusable dictionary
+    (`GreenraystansSwordItem -> i.lIII`, its private fields `lIil`, `lIii`, …).
+* **attribute strip** — done by the ASM pass (not ProGuard): `LineNumberTable`, `LocalVariableTable`, `SourceFile`
+  always; `extreme` also drops `Signature`, `InnerClasses` and `EnclosingMethod`. Stack map frames are never touched.
 * **watermark** — manifest attributes `Transfinite-Void-Encryption` / `Transfinite-Void-Build` plus
   `META-INF/transfinite_void/encrypt.txt` listing the active layers.
 
-Every rewritten class is checked with ASM's `BasicVerifier` before it is written, so a transform that would produce
-invalid bytecode fails the build instead of shipping.
+Every rewritten class is checked with ASM's `BasicVerifier` before it is written, **and** every branch target must have a
+stack map frame (a synthesized method with a branch — e.g. the pooled-string `pool$t()` — needs its frames emitted
+explicitly, otherwise the JVM rejects the class with `Expecting a stackmap frame at branch target …`). A transform that
+breaks either check fails the build instead of shipping a broken jar.
 
 Each method writes its renaming map to `build/reports/encrypt-mapping-<method>.txt` (kept out of `build/libs` so
 publishing the jar can never leak it) — keep it if you have to read a release stack trace.

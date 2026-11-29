@@ -148,3 +148,30 @@ encryptMethods.each { methodName ->
 		dependsOn tasks.named('build_encrypt')
 	}
 }
+
+// rebuilds every method in one go: gradlew build_encrypt_all
+def encryptAllTargets = encryptMethods.collectEntries { String methodName ->
+	[(methodName): [
+			jar: layout.buildDirectory.file("libs/${project.name}-${version}_encrypted_${methodName}.jar").get().asFile,
+			map: layout.buildDirectory.file("reports/encrypt-mapping-${methodName}.txt").get().asFile,
+	]]
+}
+
+tasks.register('build_encrypt_all') {
+	group = 'encryption'
+	description = 'Builds every encrypted jar (all methods) into build/libs'
+	dependsOn tasks.named('remapJar')
+
+	inputs.file(encryptInput)
+	outputs.upToDateWhen { false }
+
+	doLast {
+		encryptAllTargets.each { String methodName, target ->
+			target.map.parentFile.mkdirs()
+			target.jar.delete()
+			target.map.delete()
+			EncryptTool.run(methodName, encryptInput, target.jar, encryptWork, target.map)
+			println "加密构建完成 [${methodName}]: ${target.jar.name} (${target.jar.length()} bytes)"
+		}
+	}
+}
