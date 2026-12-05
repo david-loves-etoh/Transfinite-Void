@@ -12,6 +12,7 @@
 | [docs_CN/dimensions.md](docs_CN/dimensions.md) | 维度 —— 矿域与圆石传送门 |
 | [docs_CN/items.md](docs_CN/items.md) | 物品 —— 万神殿、高维怀表、创造菜单 |
 | [docs_CN/potions.md](docs_CN/potions.md) | 状态效果 —— 流血、飞升及对应药水 |
+| [docs_CN/boss.md](docs_CN/boss.md) | BOSS —— 机械巨人（血条颜色、流体弱点与配置、刷怪蛋、万神殿召唤） |
 
 > 新增任何矿物 / 装备 / 维度 / 物品 / 状态效果时，请同时更新 `docs/` 与 `docs_CN/` 里对应的文件
 > （以及本文件与 `README.md`）。
@@ -39,6 +40,24 @@
 模组装备关闭了原版属性 tooltip（`attributes(...).withTooltip(false)`），因此上面这些行是唯一显示的内容。
 `WornEffectsItem` / `HeldEffectsItem` 把效果列表挂在物品自身，由唯一的 `GearEffectHandler` 每 tick 读取 ——
 词缀与实际行为不会出现不一致。
+
+## 配置
+
+`config/transfinite_void.json` 在首次启动时按默认值生成（模组更新会自动补上新键）：
+
+```json
+{
+  "lavaCanNerf": false,
+  "otherLiquidsCanNerf": false
+}
+```
+
+| 键 | 作用 |
+|---|---|
+| `lavaCanNerf` | 机械巨人在岩浆中是否被削弱（护甲 5、近战 2、受到的伤害 ×3）—— 水始终削弱 |
+| `otherLiquidsCanNerf` | 机械巨人在其它模组的流体中是否被削弱（既非 `#minecraft:water` 也非 `#minecraft:lava` 的流体） |
+
+细节见 [docs_CN/boss.md](docs_CN/boss.md)。
 
 ## HUD 血条 / 护甲条
 

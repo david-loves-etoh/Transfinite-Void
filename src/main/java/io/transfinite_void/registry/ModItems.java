@@ -30,6 +30,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Unbreakable;
@@ -106,6 +107,9 @@ public final class ModItems {
 	public static Item GREENRAYSTANS_CHESTPLATE;
 	public static Item GREENRAYSTANS_LEGGINGS;
 	public static Item GREENRAYSTANS_BOOTS;
+
+	/** 机械巨人刷怪蛋 — 底色 #FEDCBA，斑点 #012345。 */
+	public static Item HUGE_ROBOT_SPAWN_EGG;
 
 	public static Item TITANIUM_PICKAXE;
 	public static Item TITANIUM_AXE;
@@ -266,6 +270,10 @@ public final class ModItems {
 				GreenraystansArmorItem.leggings(ModArmorMaterials.GREENRAYSTANS), unbreakableArmor());
 		GREENRAYSTANS_BOOTS = register("greenraystans_boots",
 				GreenraystansArmorItem.boots(ModArmorMaterials.GREENRAYSTANS), unbreakableArmor());
+
+		HUGE_ROBOT_SPAWN_EGG = register("huge_robot_spawn_egg",
+				properties -> new SpawnEggItem(ModEntities.HUGE_ROBOT, 0xFEDCBA, 0x012345, properties),
+				new Item.Properties());
 	}
 
 	/** Unbreakable, non-stacking tool / weapon. */

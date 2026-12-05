@@ -1,6 +1,8 @@
 package io.transfinite_void.item;
 
+import io.transfinite_void.registry.ModBlocks;
 import io.transfinite_void.registry.ModEffects;
+import io.transfinite_void.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,11 +25,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
 /**
- * 万神殿 / Pantheon — right-click one of the "altar" blocks to summon its master, buffed with Ascension.
+ * 万神殿 / Pantheon — right-click one of the "altar" blocks to summon its master.
+ * <p>
+ * Only the three vanilla bosses get 飞升 / Ascension; every other altar (including 机械巨人) summons its master
+ * unbuffed.
  * <ul>
  *     <li>iron block → iron golem, 飞升 X for 10:00</li>
  *     <li>wither skeleton skull → wither, 飞升 V for 10:00</li>
  *     <li>dragon head → ender dragon, 飞升 VI for 6:06</li>
+ *     <li>钛块 titanium block → 机械巨人 Huge Robot, no 飞升</li>
  * </ul>
  */
 public class PantheonItem extends Item {
@@ -64,8 +70,11 @@ public class PantheonItem extends Item {
 		}
 
 		mob.setPersistenceRequired();
-		mob.addEffect(new MobEffectInstance(
-				ModEffects.ASCENSION, summoning.duration(), summoning.amplifier(), false, false, true));
+
+		if (summoning.hasAscension()) {
+			mob.addEffect(new MobEffectInstance(
+					ModEffects.ASCENSION, summoning.duration(), summoning.amplifier(), false, false, true));
+		}
 
 		if (CONSUME_ON_USE && context.getPlayer() != null) {
 			context.getItemInHand().shrink(1);
@@ -81,16 +90,38 @@ public class PantheonItem extends Item {
 	}
 
 	private record Summoning(EntityType<? extends Mob> type, int amplifier, int duration, int yOffset) {
+		/** amplifier value that means "summon without 飞升". */
+		private static final int NO_ASCENSION = -1;
+
+		/** A vanilla boss altar: summoned with 飞升. */
+		private static Summoning buffed(EntityType<? extends Mob> type, int amplifier, int duration) {
+			return new Summoning(type, amplifier, duration, 1);
+		}
+
+		/** Any other altar: summoned as-is, no 飞升. */
+		private static Summoning plain(EntityType<? extends Mob> type) {
+			return new Summoning(type, NO_ASCENSION, 0, 1);
+		}
+
+		private boolean hasAscension() {
+			return this.amplifier != NO_ASCENSION;
+		}
+
 		private static Summoning of(BlockState state) {
 			if (state.is(Blocks.IRON_BLOCK)) {
-				return new Summoning(EntityType.IRON_GOLEM, 9, GOLEM_DURATION, 1);
+				return buffed(EntityType.IRON_GOLEM, 9, GOLEM_DURATION);
+			}
+
+			if (state.is(ModBlocks.TITANIUM_BLOCK)) {
+				return plain(ModEntities.HUGE_ROBOT);
 			}
 
 			if (state.is(Blocks.WITHER_SKELETON_SKULL) || state.is(Blocks.WITHER_SKELETON_WALL_SKULL)) {
-				return new Summoning(EntityType.WITHER, 4, WITHER_DURATION, 1);
+				return buffed(EntityType.WITHER, 4, WITHER_DURATION);
 			}
 
 			if (state.is(Blocks.DRAGON_HEAD) || state.is(Blocks.DRAGON_WALL_HEAD)) {
+				// the ender dragon is 6 blocks tall, so it needs more head-room above the altar
 				return new Summoning(EntityType.ENDER_DRAGON, 5, DRAGON_DURATION, 3);
 			}
 

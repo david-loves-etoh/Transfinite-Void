@@ -12,6 +12,7 @@ A Fabric mod for Minecraft 1.21.1 (mojmap, Java 21).
 | [docs/dimensions.md](docs/dimensions.md) | 维度 — 矿域 / Ore Realm and the 圆石传送门 |
 | [docs/items.md](docs/items.md) | 物品 — 万神殿, 高维怀表, creative tabs |
 | [docs/potions.md](docs/potions.md) | 状态效果 — 流血 / Bleeding, 飞升 / Ascension and their potions |
+| [docs/boss.md](docs/boss.md) | BOSS — 机械巨人 / Huge Robot (boss bar colour, liquid weakness + config, spawn egg, 万神殿 summon) |
 
 > 中文版 / Chinese translation: **[README_CN.md](README_CN.md)** and **[docs_CN/](docs_CN)**.
 > When adding an ore / tool / armour piece / dimension / item / effect, update **both** `docs/` and `docs_CN/`
@@ -41,6 +42,24 @@ falls back to plain white text.
 The vanilla attribute tooltip is switched off for mod gear (`attributes(...).withTooltip(false)`) so the lines above are
 the only ones shown. `WornEffectsItem` / `HeldEffectsItem` hold the effect lists on the item itself, and the single
 `GearEffectHandler` tick reads them — tooltip and actual behaviour cannot drift apart.
+
+## Config
+
+`config/transfinite_void.json` is created with the defaults on first launch (new keys are added on update):
+
+```json
+{
+  "lavaCanNerf": false,
+  "otherLiquidsCanNerf": false
+}
+```
+
+| Key | Effect |
+|---|---|
+| `lavaCanNerf` | whether 机械巨人 is weakened in lava (armour 5, melee 2, damage x3) — water always weakens it |
+| `otherLiquidsCanNerf` | whether 机械巨人 is weakened in other mods' fluids (any fluid that is neither `#minecraft:water` nor `#minecraft:lava`) |
+
+Details: [docs/boss.md](docs/boss.md#config).
 
 ## HUD bars (health / armour)
 

@@ -1,11 +1,13 @@
 package io.transfinite_void;
 
+import io.transfinite_void.config.ModConfig;
 import io.transfinite_void.event.GearEffectHandler;
 import io.transfinite_void.event.OreRealmPortalHandler;
 import io.transfinite_void.registry.ModArmorMaterials;
 import io.transfinite_void.registry.ModBlocks;
 import io.transfinite_void.registry.ModCreativeTab;
 import io.transfinite_void.registry.ModEffects;
+import io.transfinite_void.registry.ModEntities;
 import io.transfinite_void.registry.ModItems;
 import io.transfinite_void.registry.ModPotions;
 import io.transfinite_void.util.AttributeCaps;
@@ -31,8 +33,10 @@ public class TransfiniteVoid implements ModInitializer {
 	public void onInitialize() {
 		// Registration order matters: effects and materials must exist before the
 		// items that reference them, and the creative tab must come last.
+		ModConfig.load();
 		ModEffects.register();
 		ModArmorMaterials.register();
+		ModEntities.register();
 		ModBlocks.register();
 		ModPotions.register();
 		ModItems.register();

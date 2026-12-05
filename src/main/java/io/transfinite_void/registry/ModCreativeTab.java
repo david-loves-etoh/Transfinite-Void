@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Consumer;
@@ -33,6 +34,10 @@ public final class ModCreativeTab {
 				() -> new ItemStack(ModItems.CYANISIDIAN_CORE), ModCreativeTab::materials);
 		tab(EQUIPMENT_KEY, "itemGroup.transfinite_void.equipment",
 				() -> new ItemStack(ModItems.STARDUST_FIST_SWORD), ModCreativeTab::equipment);
+
+		// spawn eggs live in the vanilla spawn-egg tab
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS)
+				.register(entries -> entries.accept(ModItems.HUGE_ROBOT_SPAWN_EGG));
 	}
 
 	private static void tab(ResourceKey<CreativeModeTab> key, String titleKey,

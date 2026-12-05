@@ -164,5 +164,7 @@
   "tooltip.transfinite_void.existence_erasure": "%s Existence Erasure",
   "block.transfinite_void.ore_realm_portal": "Ore Realm Portal",
   "block.transfinite_void.greenraystans_ore": "Greenraystans Ore",
-  "block.transfinite_void.greenraystans_block": "Block of Greenraystans"
+  "block.transfinite_void.greenraystans_block": "Block of Greenraystans",
+  "entity.transfinite_void.huge_robot": "Huge Robot",
+  "item.transfinite_void.huge_robot_spawn_egg": "Huge Robot Spawn Egg"
 }

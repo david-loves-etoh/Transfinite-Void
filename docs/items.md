@@ -2,9 +2,9 @@
 
 ## 万神殿 `pantheon`
 
-Right-click an altar block to summon its master with Ascension: iron block → iron golem (X, 10:00), wither skeleton
-skull → wither (V, 10:00), dragon head → ender dragon (VI, 6:06). Not consumed by default
-(`PantheonItem.CONSUME_ON_USE`).
+Right-click an altar block to summon its master: iron block → iron golem (飞升 X, 10:00), wither skeleton skull → wither
+(飞升 V, 10:00), dragon head → ender dragon (飞升 VI, 6:06), 钛块 titanium block → 机械巨人 / Huge Robot (no 飞升). Only
+the three vanilla bosses are buffed. Not consumed by default (`PantheonItem.CONSUME_ON_USE`).
 
 ## 高维怀表 `pocket_watch`
 
