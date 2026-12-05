@@ -3,8 +3,9 @@
 ## 万神殿 `pantheon`
 
 Right-click an altar block to summon its master: iron block → iron golem (飞升 X, 10:00), wither skeleton skull → wither
-(飞升 V, 10:00), dragon head → ender dragon (飞升 VI, 6:06), 钛块 titanium block → 机械巨人 / Huge Robot (no 飞升). Only
-the three vanilla bosses are buffed. Not consumed by default (`PantheonItem.CONSUME_ON_USE`).
+(飞升 V, 10:00), dragon head → ender dragon (飞升 VI, 6:06), 钛块 titanium block → 机械巨人 / Huge Robot, 蓝曜块
+cyanisidian block → 水晶战马 with its 水晶骑士 rider — the two non-vanilla bosses are summoned **without** 飞升. Not
+consumed by default (`PantheonItem.CONSUME_ON_USE`).
 
 ## 高维怀表 `pocket_watch`
 

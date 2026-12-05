@@ -71,3 +71,65 @@
 * 机械巨人会溺水；溺水伤害在它处于削弱流体时同样 ×3。
 * 「万神殿」**不会**给它附加飞升 —— 只有铁傀儡、凋灵、末影龙这三个原版 BOSS 附带飞升。
 * 没有单独的 BOSS 音乐与屏幕变暗效果（未启用 `setDarkenScreen`）。
+
+# 水晶骑士 / Crystal Knight 与 水晶战马 / Crystal Horse
+
+一位身穿水晶铠甲的高大骑士，骑着一匹水晶战马。两者是一对 BOSS：召唤出战马就会连带骑士。
+
+## 设定表
+
+| 属性 | 水晶骑士 Crystal Knight | 水晶战马 Crystal Horse |
+|---|---|---|
+| 实体 id | `transfinite_void:crystal_knight` | `transfinite_void:crystal_horse` |
+| 外观 | 身穿水晶铠甲的高大骑士（玩家模型放大 1.35 倍） | 马形（原版骷髅马模型层） |
+| 尺寸 | 1.2 x 2.4，视高 2.1 | 1.4 x 1.6，视高 1.4 |
+| BOSS 条颜色 | `#FE3299` | `#EE2166` |
+| 最大生命值 | 6666 | 1618 |
+| 护甲值 | 32 | 10 |
+| 近战伤害 | 15 | 15 |
+| 经验 | 800 | 300 |
+| 掉落 | 无（空战利品表） | 无（空战利品表） |
+
+| 获取方式 | 说明 |
+|---|---|
+| 刷怪蛋 | `crystal_knight_spawn_egg`，底色 `#ED66AC`，斑点 `#060606` —— 生成战马，战马在第一个 tick 把骑士放上马背 |
+| 「万神殿」祭坛 | 对**蓝曜块 `cyanisidian_block`** 右键（不附带飞升） |
+| 命令 | `/summon transfinite_void:crystal_horse`（连骑士一起）或 `/summon transfinite_void:crystal_knight`（单独的骑士） |
+
+## 马跳 / horse jump
+
+战马存活时，骑士每 200 tick（10 秒）发动一次跃击，对**以自身为中心的 5 x 5 范围内所有存活实体**造成等同于
+「重锤从 3 格高度击打」的伤害：
+
+```
+重锤基础伤害 6 + 4.0 x 3 格 = 18
+```
+
+该公式对应原版 1.21.1 的 `MaceItem#getAttackDamageBonus`（坠落 ≤3 格为 `4.0 x 坠落距离`，≤8 格为
+`12 + 2 x (坠落距离 - 3)`，再往上为 `22 + (坠落距离 - 8)`）。跃击需要战马存活且站在地面；同一对里的骑士与战马都不会被
+自己的跃击命中。
+
+## 实现
+
+* **骑士** —— `CrystalKnightEntity extends Monster`（生命 6666、护甲 32、韧性 12、攻击 15、跟随范围 48）。
+  `tickHorseJump()` 负责跃击：先找到战马（`getVehicle()`；如果被撞下马，取 8 格内最近的存活水晶战马），让它起跳，
+  再对 `horseJumpArea()` 内所有 `LivingEntity` 造成伤害。
+* **战马** —— `CrystalHorseEntity extends Horse`，即直接继承原版的马基类，因此 mob 骑乘时的坐骑位
+  （`getPassengerRidingPosition`）与 `HorseModel` 的全部动画都是现成的。生命 1618、护甲 10、攻击 15、移动速度 0.32、
+  跳跃强度 0.9、击退抗性 0.6。攻击目标在继承的马匹 AI 之上追加。
+* **成对生成** —— 没有骑手的战马会在服务端第一个 tick 生成自己的骑士（`mountKnight()`），所以刷怪蛋、`/summon`、
+  「万神殿」三条路径都得到一对；从存档读回的战马已经带着骑手，不会重复生成。`getBreedOffspring` 返回 `null`，
+  因此这对 BOSS 无法被繁殖刷取。
+* **客户端** —— 骑士用 `HumanoidModel`（`ModelLayers.PLAYER`）并放大 1.35 倍，战马用 `HorseModel`
+  （`ModelLayers.SKELETON_HORSE`）；贴图为
+  `assets/transfinite_void/textures/entity/{crystal_knight,crystal_horse}.png`。
+* **BOSS 条** —— 两个实体都通过共享的 `BossBar` 助手持有 `ServerBossEvent`；客户端 `CustomBossBars` 按标题键把它
+  画成 `#FE3299` / `#EE2166`（与机械巨人同一套机制）。
+* **特殊攻击伤害** —— `CrystalKnightEntity.HORSE_JUMP_DAMAGE` = 18，使用普通生物攻击伤害来源。
+
+## 自行决定的设定
+
+* 15 点近战伤害同时用于骑士的攻击与战马的踢击。
+* 5 x 5 是水平范围，以坐骑为中心：x/z ±2.5，y 从脚下 -1 到 +4。
+* 跃击冷却（10 秒）与 800 / 300 经验值设计里没有指定。
+* 骑士是敌对生物：会锁定玩家，并且这一对都不会自然消失。

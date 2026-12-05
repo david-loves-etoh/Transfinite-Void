@@ -13,7 +13,8 @@ import net.minecraft.world.entity.ai.attributes.RangedAttribute;
  */
 public final class AttributeCaps {
 	private static final double WIDE = 1024.0D;
-	private static final double HEALTH_WIDE = 4096.0D;
+	/** 水晶骑士 alone has 6666 health, so the vanilla 1024 cap has to be raised far above that. */
+	private static final double HEALTH_WIDE = 100000.0D;
 
 	private AttributeCaps() {
 	}

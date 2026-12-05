@@ -1,15 +1,13 @@
 package io.transfinite_void.entity;
 
 import io.transfinite_void.config.ModConfig;
+import io.transfinite_void.util.BossBar;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -39,18 +37,16 @@ import net.minecraft.world.phys.AABB;
 public class HugeRobotEntity extends Monster {
 	/** Boss bar title; the client mixin matches on this exact key. */
 	public static final String BOSS_BAR_KEY = "entity.transfinite_void.huge_robot";
-	public static final Component BOSS_BAR_NAME = Component.translatable(BOSS_BAR_KEY);
 
 	public static final float MAX_HEALTH = 1800.0F;
 	public static final double ARMOR_ON_LAND = 25.0D;
 	public static final double ARMOR_IN_WATER = 5.0D;
 	public static final double ATTACK_ON_LAND = 10.0D;
 	public static final double ATTACK_IN_WATER = 2.0D;
-	/** In water the robot takes three times the damage. */
+	/** In a weakening liquid the robot takes three times the damage. */
 	public static final float WATER_DAMAGE_MULTIPLIER = 3.0F;
 
-	private final ServerBossEvent bossEvent = new ServerBossEvent(BOSS_BAR_NAME,
-			BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
+	private final BossBar bossBar = new BossBar(BOSS_BAR_KEY);
 
 	public HugeRobotEntity(EntityType<? extends HugeRobotEntity> type, Level level) {
 		super(type, level);
@@ -85,7 +81,7 @@ public class HugeRobotEntity extends Monster {
 
 		if (!this.level().isClientSide()) {
 			this.updateLiquidAttributes();
-			this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+			this.bossBar.tick(this);
 		}
 	}
 
@@ -154,13 +150,13 @@ public class HugeRobotEntity extends Monster {
 	@Override
 	public void startSeenByPlayer(ServerPlayer player) {
 		super.startSeenByPlayer(player);
-		this.bossEvent.addPlayer(player);
+		this.bossBar.onStartSeenByPlayer(player);
 	}
 
 	@Override
 	public void stopSeenByPlayer(ServerPlayer player) {
 		super.stopSeenByPlayer(player);
-		this.bossEvent.removePlayer(player);
+		this.bossBar.onStopSeenByPlayer(player);
 	}
 
 	/** A machine: it never despawns. */

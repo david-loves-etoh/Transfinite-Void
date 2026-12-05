@@ -166,5 +166,8 @@
   "block.transfinite_void.greenraystans_ore": "绿晶矿",
   "block.transfinite_void.greenraystans_block": "绿晶块",
   "entity.transfinite_void.huge_robot": "机械巨人",
-  "item.transfinite_void.huge_robot_spawn_egg": "机械巨人刷怪蛋"
+  "item.transfinite_void.huge_robot_spawn_egg": "机械巨人刷怪蛋",
+  "entity.transfinite_void.crystal_knight": "水晶骑士",
+  "entity.transfinite_void.crystal_horse": "水晶战马",
+  "item.transfinite_void.crystal_knight_spawn_egg": "水晶骑士刷怪蛋"
 }

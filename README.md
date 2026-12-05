@@ -12,7 +12,7 @@ A Fabric mod for Minecraft 1.21.1 (mojmap, Java 21).
 | [docs/dimensions.md](docs/dimensions.md) | 维度 — 矿域 / Ore Realm and the 圆石传送门 |
 | [docs/items.md](docs/items.md) | 物品 — 万神殿, 高维怀表, creative tabs |
 | [docs/potions.md](docs/potions.md) | 状态效果 — 流血 / Bleeding, 飞升 / Ascension and their potions |
-| [docs/boss.md](docs/boss.md) | BOSS — 机械巨人 / Huge Robot (boss bar colour, liquid weakness + config, spawn egg, 万神殿 summon) |
+| [docs/boss.md](docs/boss.md) | BOSS — 机械巨人 / Huge Robot and 水晶骑士 + 水晶战马 / Crystal Knight & Crystal Horse (boss bar colours, liquid weakness + config, spawn eggs, 万神殿 summons, 马跳) |
 
 > 中文版 / Chinese translation: **[README_CN.md](README_CN.md)** and **[docs_CN/](docs_CN)**.
 > When adding an ore / tool / armour piece / dimension / item / effect, update **both** `docs/` and `docs_CN/`

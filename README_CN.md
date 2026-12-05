@@ -12,7 +12,7 @@
 | [docs_CN/dimensions.md](docs_CN/dimensions.md) | 维度 —— 矿域与圆石传送门 |
 | [docs_CN/items.md](docs_CN/items.md) | 物品 —— 万神殿、高维怀表、创造菜单 |
 | [docs_CN/potions.md](docs_CN/potions.md) | 状态效果 —— 流血、飞升及对应药水 |
-| [docs_CN/boss.md](docs_CN/boss.md) | BOSS —— 机械巨人（血条颜色、流体弱点与配置、刷怪蛋、万神殿召唤） |
+| [docs_CN/boss.md](docs_CN/boss.md) | BOSS —— 机械巨人、水晶骑士与水晶战马（血条颜色、流体弱点与配置、刷怪蛋、万神殿召唤、马跳） |
 
 > 新增任何矿物 / 装备 / 维度 / 物品 / 状态效果时，请同时更新 `docs/` 与 `docs_CN/` 里对应的文件
 > （以及本文件与 `README.md`）。

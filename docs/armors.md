@@ -53,6 +53,6 @@ Materials are documented in [ores.md](ores.md). Every piece follows the project-
   reduced amount). Both the stardust and greenraystans sets share the interface, so mixing them adds up.
 * **Attribute caps** — vanilla clamps armour to 30 and toughness to 20, which every late-game set exceeds.
   `AttributeCaps.widen()` (both entrypoints, via the `RangedAttributeAccessor` mixin on `maxValue`) lifts armour /
-  toughness to 1024 and max health to 4096. The vanilla damage formula still limits the *reduction* to 20
-  armour-equivalent, so higher values are display/attribute values.
+  toughness to 1024 and max health to 100000 (the 水晶骑士 boss alone has 6666). The vanilla damage formula still limits
+  the *reduction* to 20 armour-equivalent, so higher values are display/attribute values.
 * **Built-in Unbreaking V** on the cyanisidian set is a real `enchantments` component baked from `inventoryTick`.

@@ -27,13 +27,13 @@ import java.util.List;
 /**
  * 万神殿 / Pantheon — right-click one of the "altar" blocks to summon its master.
  * <p>
- * Only the three vanilla bosses get 飞升 / Ascension; every other altar (including 机械巨人) summons its master
- * unbuffed.
+ * Only the three vanilla bosses get 飞升 / Ascension; every other altar (机械巨人, 水晶骑士) summons its master unbuffed.
  * <ul>
  *     <li>iron block → iron golem, 飞升 X for 10:00</li>
  *     <li>wither skeleton skull → wither, 飞升 V for 10:00</li>
  *     <li>dragon head → ender dragon, 飞升 VI for 6:06</li>
  *     <li>钛块 titanium block → 机械巨人 Huge Robot, no 飞升</li>
+ *     <li>蓝曜块 cyanisidian block → 水晶战马 Crystal Horse with its 水晶骑士 rider, no 飞升</li>
  * </ul>
  */
 public class PantheonItem extends Item {
@@ -63,7 +63,7 @@ public class PantheonItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 
-		Mob mob = summoning.type().spawn(serverLevel, summoning.spawnPos(pos, state), MobSpawnType.COMMAND);
+		Mob mob = summoning.action().summon(serverLevel, pos, state);
 
 		if (mob == null) {
 			return InteractionResult.FAIL;
@@ -89,18 +89,26 @@ public class PantheonItem extends Item {
 		super.appendHoverText(stack, context, tooltip, flag);
 	}
 
-	private record Summoning(EntityType<? extends Mob> type, int amplifier, int duration, int yOffset) {
+	/** What an altar summons. */
+	@FunctionalInterface
+	private interface SummonAction {
+		Mob summon(ServerLevel level, BlockPos pos, BlockState state);
+	}
+
+	private record Summoning(SummonAction action, int amplifier, int duration) {
 		/** amplifier value that means "summon without 飞升". */
 		private static final int NO_ASCENSION = -1;
 
 		/** A vanilla boss altar: summoned with 飞升. */
-		private static Summoning buffed(EntityType<? extends Mob> type, int amplifier, int duration) {
-			return new Summoning(type, amplifier, duration, 1);
+		private static Summoning buffed(EntityType<? extends Mob> type, int amplifier, int duration, int yOffset) {
+			return new Summoning((level, pos, state) ->
+					type.spawn(level, spawnPos(pos, state, yOffset), MobSpawnType.COMMAND), amplifier, duration);
 		}
 
 		/** Any other altar: summoned as-is, no 飞升. */
-		private static Summoning plain(EntityType<? extends Mob> type) {
-			return new Summoning(type, NO_ASCENSION, 0, 1);
+		private static Summoning plain(EntityType<? extends Mob> type, int yOffset) {
+			return new Summoning((level, pos, state) ->
+					type.spawn(level, spawnPos(pos, state, yOffset), MobSpawnType.COMMAND), NO_ASCENSION, 0);
 		}
 
 		private boolean hasAscension() {
@@ -109,30 +117,35 @@ public class PantheonItem extends Item {
 
 		private static Summoning of(BlockState state) {
 			if (state.is(Blocks.IRON_BLOCK)) {
-				return buffed(EntityType.IRON_GOLEM, 9, GOLEM_DURATION);
+				return buffed(EntityType.IRON_GOLEM, 9, GOLEM_DURATION, 1);
 			}
 
 			if (state.is(ModBlocks.TITANIUM_BLOCK)) {
-				return plain(ModEntities.HUGE_ROBOT);
+				return plain(ModEntities.HUGE_ROBOT, 1);
+			}
+
+			// the crystal horse mounts its own knight, so summoning the horse is enough
+			if (state.is(ModBlocks.CYANISIDIAN_BLOCK)) {
+				return plain(ModEntities.CRYSTAL_HORSE, 1);
 			}
 
 			if (state.is(Blocks.WITHER_SKELETON_SKULL) || state.is(Blocks.WITHER_SKELETON_WALL_SKULL)) {
-				return buffed(EntityType.WITHER, 4, WITHER_DURATION);
+				return buffed(EntityType.WITHER, 4, WITHER_DURATION, 1);
 			}
 
 			if (state.is(Blocks.DRAGON_HEAD) || state.is(Blocks.DRAGON_WALL_HEAD)) {
 				// the ender dragon is 6 blocks tall, so it needs more head-room above the altar
-				return new Summoning(EntityType.ENDER_DRAGON, 5, DRAGON_DURATION, 3);
+				return buffed(EntityType.ENDER_DRAGON, 5, DRAGON_DURATION, 3);
 			}
 
 			return null;
 		}
 
 		/**
-		 * Floor-mounted altars summon on top of themselves; wall-mounted skulls/heads (which carry a facing
-		 * property) summon in front of the wall so the mob is not stuck inside blocks.
+		 * Floor-mounted altars summon on top of themselves; wall-mounted skulls/heads (which carry a facing property)
+		 * summon in front of the wall so the mob is not stuck inside blocks.
 		 */
-		private BlockPos spawnPos(BlockPos pos, BlockState state) {
+		private static BlockPos spawnPos(BlockPos pos, BlockState state, int yOffset) {
 			if (state.hasProperty(HorizontalDirectionalBlock.FACING)) {
 				Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
 
@@ -141,7 +154,7 @@ public class PantheonItem extends Item {
 				}
 			}
 
-			return pos.above(this.yOffset);
+			return pos.above(yOffset);
 		}
 	}
 }

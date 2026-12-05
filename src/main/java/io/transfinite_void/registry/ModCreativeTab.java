@@ -38,6 +38,8 @@ public final class ModCreativeTab {
 		// spawn eggs live in the vanilla spawn-egg tab
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS)
 				.register(entries -> entries.accept(ModItems.HUGE_ROBOT_SPAWN_EGG));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS)
+				.register(entries -> entries.accept(ModItems.CRYSTAL_KNIGHT_SPAWN_EGG));
 	}
 
 	private static void tab(ResourceKey<CreativeModeTab> key, String titleKey,

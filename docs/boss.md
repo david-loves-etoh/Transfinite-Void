@@ -80,3 +80,69 @@ outside vanilla's palette.
 * The 万神殿 does **not** buff this boss with 飞升 — only the iron golem, the wither and the ender dragon are summoned
   with it.
 * Nothing assigns a boss-music track or a screen darkening effect; `setDarkenScreen` is left off.
+
+# 水晶骑士 / Crystal Knight & 水晶战马 / Crystal Horse
+
+A tall crystal-armoured knight riding a crystal warhorse. They are a boss **pair**: summoning the horse also brings the
+knight.
+
+## Spec sheet
+
+| Property | 水晶骑士 Crystal Knight | 水晶战马 Crystal Horse |
+|---|---|---|
+| Entity id | `transfinite_void:crystal_knight` | `transfinite_void:crystal_horse` |
+| Look | tall knight in crystal armour (player model at 1.35x scale) | horse shaped (vanilla skeleton-horse layer) |
+| Size | 1.2 x 2.4, eye height 2.1 | 1.4 x 1.6, eye height 1.4 |
+| Boss bar colour | `#FE3299` | `#EE2166` |
+| Max health | 6666 | 1618 |
+| Armour | 32 | 10 |
+| Melee damage | 15 | 15 |
+| XP | 800 | 300 |
+| Drops | none (empty loot table) | none (empty loot table) |
+
+| Access | How |
+|---|---|
+| Spawn egg | `crystal_knight_spawn_egg`, base `#ED66AC`, spots `#060606` — spawns the horse, which mounts its knight on the first tick |
+| 万神殿 altar | right-click a **蓝曜块 `cyanisidian_block`** (no 飞升) |
+| Command | `/summon transfinite_void:crystal_horse` (the knight comes with it) or `/summon transfinite_void:crystal_knight` for a lone knight |
+
+## 马跳 / horse jump
+
+While the horse is alive the knight performs a leap every 200 ticks (10 s) and hits **every living entity in a 5 x 5 area**
+centred on the pair for the damage of a mace strike after a 3-block fall:
+
+```
+重锤基础伤害 6 + 4.0 x 3 格 = 18
+```
+
+That mirrors vanilla 1.21.1 `MaceItem#getAttackDamageBonus` (`4.0 * fallDistance` up to 3 blocks, then
+`12 + 2 * (fallDistance - 3)` up to 8, then `22 + (fallDistance - 8)`). The leap needs the horse to be alive and on the
+ground; the knight and the horse are excluded from the damage, and the knight and horse of the same pack are excluded on
+both sides.
+
+## Implementation
+
+* **Knight** — `CrystalKnightEntity extends Monster` (health 6666, armour 32, toughness 12, attack 15, follow range 48).
+  `tickHorseJump()` runs the leap: it looks up the 战马 (`getVehicle()`, or the nearest living crystal horse within 8
+  blocks if it was knocked off), asks it to jump, then damages every `LivingEntity` in `horseJumpArea()`.
+* **Horse** — `CrystalHorseEntity extends Horse`, i.e. the vanilla horse base class, which gives the correct saddle
+  position for a mob rider (`getPassengerRidingPosition`) and full `HorseModel` animation for free. Health 1618, armour
+  10, attack 15, movement speed 0.32, jump strength 0.9, knockback resistance 0.6. Attack goals are added on top of the
+  inherited horse goals.
+* **Pairing** — a horse without a rider creates its knight on its first server tick
+  (`mountKnight()`), so spawn egg, `/summon` and the 万神殿 all produce the pack; a horse loaded from disk already has its
+  saved rider, so nothing is duplicated. `getBreedOffspring` returns `null`, so the pair cannot be farmed.
+* **Client** — the knight renders with `HumanoidModel` (`ModelLayers.PLAYER`) scaled 1.35x, the horse with
+  `HorseModel` (`ModelLayers.SKELETON_HORSE`); textures are
+  `assets/transfinite_void/textures/entity/{crystal_knight,crystal_horse}.png`.
+* **Boss bars** — both entities own a `ServerBossEvent` through the shared `BossBar` helper; `CustomBossBars` on the
+  client paints them in `#FE3299` / `#EE2166` (same mechanism as the 机械巨人 bar).
+* **Special attack damage** — `CrystalKnightEntity.HORSE_JUMP_DAMAGE` = 18, applied with a normal mob attack damage
+  source.
+
+## Assumptions
+
+* 15 melee is used for both the knight's blow and the horse's kick.
+* The 5 x 5 area is horizontal, centred on the mount: x/z +/- 2.5, y from -1 to +4 relative to its feet.
+* The jump cooldown (10 s) and the 800 / 300 XP values were not specified.
+* The knight is a hostile mob: it targets players and keeps the pair from despawning.

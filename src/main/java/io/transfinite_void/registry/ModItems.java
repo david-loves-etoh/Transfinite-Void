@@ -111,6 +111,9 @@ public final class ModItems {
 	/** 机械巨人刷怪蛋 — 底色 #FEDCBA，斑点 #012345。 */
 	public static Item HUGE_ROBOT_SPAWN_EGG;
 
+	/** 水晶骑士刷怪蛋 — 底色 #ED66AC，斑点 #060606；生成战马，战马自带骑士。 */
+	public static Item CRYSTAL_KNIGHT_SPAWN_EGG;
+
 	public static Item TITANIUM_PICKAXE;
 	public static Item TITANIUM_AXE;
 	public static Item TITANIUM_SWORD;
@@ -273,6 +276,10 @@ public final class ModItems {
 
 		HUGE_ROBOT_SPAWN_EGG = register("huge_robot_spawn_egg",
 				properties -> new SpawnEggItem(ModEntities.HUGE_ROBOT, 0xFEDCBA, 0x012345, properties),
+				new Item.Properties());
+
+		CRYSTAL_KNIGHT_SPAWN_EGG = register("crystal_knight_spawn_egg",
+				properties -> new SpawnEggItem(ModEntities.CRYSTAL_HORSE, 0xED66AC, 0x060606, properties),
 				new Item.Properties());
 	}
 

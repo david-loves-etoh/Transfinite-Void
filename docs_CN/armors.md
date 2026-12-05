@@ -48,6 +48,7 @@
   `LivingEntityMixin` 中从魔法伤害（`#minecraft:witch_resistant_to`）与 `transfinite_void:true_damage` 中扣除
   （用 thread-local 守卫以削减后的数值重入一次 `hurt`）。星陨套与绿晶套共用该接口，混穿时数值相加。
 * **属性上限** —— 原版把护甲压到 30、韧性压到 20，而后期的套装远超这个值。`AttributeCaps.widen()`（两个入口点都会调用，
-  通过 `RangedAttributeAccessor` mixin 改写私有的 `maxValue`）把护甲 / 韧性提到 1024、最大生命提到 4096。原版伤害公式
+  通过 `RangedAttributeAccessor` mixin 改写私有的 `maxValue`）把护甲 / 韧性提到 1024、最大生命提到 100000（水晶骑士这一
+  BOSS 单独就有 6666 点生命）。原版伤害公式
   仍然把**减伤**限制在 20 点护甲当量，所以更高数值属于显示/属性值。
 * 蓝曜套的**自带耐久 V** 是真实的 `enchantments` 组件，由 `inventoryTick` 烘焙。

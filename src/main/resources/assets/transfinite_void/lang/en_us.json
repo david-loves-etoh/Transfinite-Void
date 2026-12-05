@@ -166,5 +166,8 @@
   "block.transfinite_void.greenraystans_ore": "Greenraystans Ore",
   "block.transfinite_void.greenraystans_block": "Block of Greenraystans",
   "entity.transfinite_void.huge_robot": "Huge Robot",
-  "item.transfinite_void.huge_robot_spawn_egg": "Huge Robot Spawn Egg"
+  "item.transfinite_void.huge_robot_spawn_egg": "Huge Robot Spawn Egg",
+  "entity.transfinite_void.crystal_knight": "Crystal Knight",
+  "entity.transfinite_void.crystal_horse": "Crystal Horse",
+  "item.transfinite_void.crystal_knight_spawn_egg": "Crystal Knight Spawn Egg"
 }
