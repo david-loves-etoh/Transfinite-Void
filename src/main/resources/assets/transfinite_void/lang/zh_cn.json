@@ -169,5 +169,6 @@
   "item.transfinite_void.huge_robot_spawn_egg": "机械巨人刷怪蛋",
   "entity.transfinite_void.crystal_knight": "水晶骑士",
   "entity.transfinite_void.crystal_horse": "水晶战马",
-  "item.transfinite_void.crystal_knight_spawn_egg": "水晶骑士刷怪蛋"
+  "item.transfinite_void.crystal_knight_spawn_egg": "水晶骑士刷怪蛋",
+  "dimension.transfinite_void.ore_realm": "矿域"
 }

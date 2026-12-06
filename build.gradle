@@ -18,13 +18,31 @@ repositories {
             name = 'Ali Mirror Maven'
             url = "https://maven.aliyun.com/nexus/content/groups/public"
             allowInsecureProtocol = true
+            content {
+                excludeGroup 'maven.modrinth'
+            }
         }
         maven {
             name = 'MC Mirror Maven'
             url = "https://${mirror_maven_url}"
             allowInsecureProtocol = true
+            content {
+                excludeGroup 'maven.modrinth'
+            }
         }
         //more mirror maven add here,in order to search plugins
+    }
+
+    // optional integration (compile only): Immersive Portals; Modrinth serves bare jars without POMs
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+        metadataSources {
+            artifact()
+        }
     }
 }
 
@@ -47,6 +65,17 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Immersive Portals is optional at runtime: compile only, so the 矿域 portal can be turned into a real
+	// see-through Immersive Portals portal when the mod is present (see io.transfinite_void.compat).
+	modCompileOnly "maven.modrinth:immersiveportals:${project.immersive_portals_version}"
+
+	// dev runtime only (never shipped): lets `runClient` / `runServer` exercise that integration
+	modLocalRuntime "maven.modrinth:immersiveportals:${project.immersive_portals_version}"
+	modLocalRuntime "maven.modrinth:dimlib:${project.dimlib_version}"
+	// libraries Immersive Portals expects at runtime (bundled jars are not unpacked in a dev runtime)
+	modLocalRuntime "maven.modrinth:cloth-config:${project.cloth_config_version}"
+	modLocalRuntime "maven.modrinth:midnightlib:${project.midnightlib_version}"
 }
 
 processResources {

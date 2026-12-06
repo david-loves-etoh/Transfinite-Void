@@ -1,6 +1,8 @@
 package io.transfinite_void.util;
 
 import io.transfinite_void.TransfiniteVoid;
+import io.transfinite_void.compat.Compat;
+import io.transfinite_void.compat.ImmersivePortalsCompat;
 import io.transfinite_void.registry.ModBlocks;
 import io.transfinite_void.registry.ModTags;
 import io.transfinite_void.worldgen.OreRealmChunkGenerator;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -54,12 +57,7 @@ public final class OreRealmPortal {
 		for (Direction direction : Direction.values()) {
 			PortalRect rect = findPortal(level, clicked.relative(direction));
 
-			if (rect == null) {
-				continue;
-			}
-
-			if (fill(level, rect)) {
-				prepareDestination(level.getServer(), rect.interiorBottomLeft);
+			if (rect != null && activate(level, rect)) {
 				return true;
 			}
 		}
@@ -68,14 +66,77 @@ public final class OreRealmPortal {
 	}
 
 	/**
+	 * Lights a validated frame. With Immersive Portals installed the portal is an IP portal entity, which gives the real
+	 * see-through view (IP only renders its own portals); otherwise the interior is filled with portal blocks.
+	 */
+	private static boolean activate(ServerLevel level, PortalRect rect) {
+		MinecraftServer server = level.getServer();
+
+		if (server == null) {
+			return false;
+		}
+
+		ServerLevel realm = server.getLevel(ORE_REALM_KEY);
+
+		if (realm == null) {
+			return false;
+		}
+
+		BlockPos source = rect.interiorBottomLeft;
+		BlockPos target = destination(realm, source.getX(), source.getY(), source.getZ());
+		realm.getChunk(target);
+
+		if (Compat.IMMERSIVE_PORTALS) {
+			// clear the arrival side first, so the return portal is not created inside cobblestone
+			realm.explode(null, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D,
+					ACTIVATION_EXPLOSION_RADIUS, Level.ExplosionInteraction.BLOCK);
+			openPocket(realm, target);
+
+			Vec3 axisW = Vec3.atLowerCornerOf(rect.right.getNormal());
+			Vec3 axisH = new Vec3(0.0D, 1.0D, 0.0D);
+			Vec3 centre = Vec3.atLowerCornerOf(source)
+					.add(axisW.scale(rect.width / 2.0D))
+					.add(axisH.scale(rect.height / 2.0D));
+			Vec3 returnCentre = new Vec3(target.getX() + 0.5D, target.getY() + rect.height / 2.0D,
+					target.getZ() + 0.5D);
+
+			if (ImmersivePortalsCompat.createPortalPair(level, centre, axisW, axisH, rect.width, rect.height,
+					realm, returnCentre)) {
+				return true;
+			}
+		}
+
+		if (!fill(level, rect)) {
+			return false;
+		}
+
+		prepareDestination(server, source);
+		return true;
+	}
+
+	/**
 	 * Called when a frame block is broken: a portal without a complete frame has to disappear, so the whole sheet is
-	 * collapsed instead of floating in the air.
+	 * collapsed instead of floating in the air. Immersive Portals portals standing in the frame are removed as well.
 	 */
 	public static void onFrameBroken(ServerLevel level, BlockPos framePos) {
 		for (BlockPos candidate : BlockPos.betweenClosed(framePos.offset(-1, -1, -1), framePos.offset(1, 1, 1))) {
 			if (level.getBlockState(candidate).is(ModBlocks.ORE_REALM_PORTAL)) {
 				collapse(level, candidate.immutable());
-				return;
+				break;
+			}
+		}
+
+		if (Compat.IMMERSIVE_PORTALS) {
+			Vec3 centre = Vec3.atCenterOf(framePos);
+			ImmersivePortalsCompat.removePortalsNear(level, centre, 8.0D);
+
+			MinecraftServer server = level.getServer();
+			boolean inRealm = ORE_REALM_KEY.equals(level.dimension());
+			ServerLevel other = server == null ? null : server.getLevel(inRealm ? Level.OVERWORLD : ORE_REALM_KEY);
+
+			if (other != null) {
+				// the other side sits at the matching X/Z, up to half a frame away from the broken block
+				ImmersivePortalsCompat.removePortalsNear(other, new Vec3(centre.x, centre.y, centre.z), 14.0D);
 			}
 		}
 	}
