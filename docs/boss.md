@@ -1,7 +1,8 @@
 # BOSS — 机械巨人 / Huge Robot
 
 A five-block-tall silver-white machine with blue eyes. Custom entity, custom model/renderer, and a boss bar in a colour
-outside vanilla's palette.
+outside vanilla's palette. Every mod boss bar carries its `current/max` health centred inside the bar (see
+[Boss bar health text](#boss-bar-health-text)).
 
 ## Spec sheet
 
@@ -10,7 +11,7 @@ outside vanilla's palette.
 | Entity id | `transfinite_void:huge_robot` |
 | Size | 5 blocks tall, hitbox 2.4 x 5.0, eye height 4.6 |
 | Look | silver-white body, blue `#64EEFE` eyes, glowing cyan chest core |
-| Boss bar colour | `#64EEFE` |
+| Boss bar colour | `#64EEFE`, with `current/max` health inside the bar |
 | Spawn egg | base `#FEDCBA`, spots `#012345` |
 | Summoning altar | 万神殿 `pantheon` right-clicked on a **钛块 `titanium_block`** → 机械巨人 (summoned **without** 飞升) |
 | Max health | 1800 |
@@ -56,9 +57,9 @@ outside vanilla's palette.
 * **Boss bar** — a `ServerBossEvent` titled `entity.transfinite_void.huge_robot`, progress refreshed every tick, players
   added / removed in `startSeenByPlayer` / `stopSeenByPlayer`. `BossEvent.BossBarColor` only has seven fixed colours, so
   the bar is coloured client side: `BossHealthOverlayMixin` cancels
-  `BossHealthOverlay#drawBar(…, BossEvent)` for this boss and `HugeRobotBossBar` redraws the 182x5 bar
-  (`#64EEFE` fill, dark translucent background, white title above it). The `BossBarColor.BLUE` sent in the packet is only
-  the fallback for a client without the mod.
+  `BossHealthOverlay#drawBar(…, BossEvent)` for this boss and `CustomBossBars` redraws it (`#64EEFE` fill, dark
+  translucent background, white title above it and `current/max` inside it). The `BossBarColor.BLUE` sent in the packet
+  is only the fallback for a client without the mod.
 * **Client model** — `HugeRobotModel` is 80 model units (5 blocks) tall, authored with the vanilla humanoid convention
   (hip at y = 0, feet at y = 24, head top at y = -56): torso 20x36x12, head 16x16x16, arms 6x30x6 hanging from the
   shoulders, legs 6x28x6, plus two 3x3x1 eye boxes that stick out of the head so the eyes glow independently of the head
@@ -91,7 +92,7 @@ knight.
 | Property | 水晶骑士 Crystal Knight | 水晶战马 Crystal Horse |
 |---|---|---|
 | Entity id | `transfinite_void:crystal_knight` | `transfinite_void:crystal_horse` |
-| Look | tall knight in crystal armour (player model at 1.35x scale) | horse shaped (vanilla skeleton-horse layer) |
+| Look | crystal plate armour, crested helmet with a glowing visor, pauldrons and a cape (`CrystalKnightModel`) | crystal warhorse with a saddle, gold-trimmed chest / croup plates, shard mane and crystal tail (`CrystalHorseModel`) |
 | Size | 1.2 x 2.4, eye height 2.1 | 1.4 x 1.6, eye height 1.4 |
 | Boss bar colour | `#FE3299` | `#EE2166` |
 | Max health | 6666 | 1618 |
@@ -132,13 +133,40 @@ both sides.
 * **Pairing** — a horse without a rider creates its knight on its first server tick
   (`mountKnight()`), so spawn egg, `/summon` and the 万神殿 all produce the pack; a horse loaded from disk already has its
   saved rider, so nothing is duplicated. `getBreedOffspring` returns `null`, so the pair cannot be farmed.
-* **Client** — the knight renders with `HumanoidModel` (`ModelLayers.PLAYER`) scaled 1.35x, the horse with
-  `HorseModel` (`ModelLayers.SKELETON_HORSE`); textures are
-  `assets/transfinite_void/textures/entity/{crystal_knight,crystal_horse}.png`.
+* **Client** — both bosses have their own box models and 128x128 hand-painted texture sheets:
+  * `CrystalKnightModel` — 41 model units (≈2.6 blocks) tall with feet at y = 24, so the renderer's ground offset puts
+    it on the floor: greaves, tasset skirt, breastplate with a glowing chest gem, separate arms with pauldrons, a crested
+    helmet (the crest is parented to the helmet, so it turns with the head) and a cape that sways. Textures:
+    `assets/transfinite_void/textures/entity/crystal_knight.png`.
+  * `CrystalHorseModel` — same 24-unit ground convention: body, saddle, chest and croup plates, neck with head, ears and
+    mane as children of the neck/head, a hanging tail and four legs that walk. Textures:
+    `assets/transfinite_void/textures/entity/crystal_horse.png`.
+  * Both sheets are generated from the same box layout that produces `createLayer()`, so the per-face artwork (visor,
+    chest gem, gold trim, hooves, saddle) always lands on the right face.
 * **Boss bars** — both entities own a `ServerBossEvent` through the shared `BossBar` helper; `CustomBossBars` on the
-  client paints them in `#FE3299` / `#EE2166` (same mechanism as the 机械巨人 bar).
+  client paints them in `#FE3299` / `#EE2166` (same mechanism as the 机械巨人 bar), including the
+  `current/max` health text centred inside the bar.
 * **Special attack damage** — `CrystalKnightEntity.HORSE_JUMP_DAMAGE` = 18, applied with a normal mob attack damage
   source.
+
+## Boss bar health text
+
+Every mod boss bar draws `current/max` centred **inside** the bar, with the boss name above it:
+
+```
+                      机械巨人
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │                          1200/1800                                          │
+ └────────────────────────────────────────────────────────────────────────────┘
+```
+
+* Geometry: 182 x 10 px (vanilla strips are 5 px), 1 px black frame, dark translucent background, the boss colour as the
+  fill, white shadowed text. 10 px is the tallest height that still clears the next bar's title, which vanilla places 19 px
+  below the previous bar's top.
+* The bar packet only carries a 0..1 progress, so the real max health is sent as a hidden (unused, therefore invisible)
+  translation argument of the title; `CustomBossBars` reads it back and prints `round(maxHealth * progress)/maxHealth`.
+  That keeps the numbers exact even after 存在抹除 has permanently lowered a boss' max health (the entity constant is only
+  a fallback for an older server), and it follows the vanilla bar's lerp animation.
 
 ## Assumptions
 

@@ -7,7 +7,7 @@
 | Ores | Per-chunk seeded veins of diamond / redstone / emerald / titanium / cyanisidian / stardust / greenraystans ore **plus each of their block forms** (one-block veins for the blocks). Veins only replace cobblestone, so they never fill a hollow. |
 | 圆石传送门 | Frame out of `#transfinite_void:ore_realm_portal_frame` (`minecraft:cobblestone`) around a hole of at least 2x3, lit with flint and steel (`UseBlockCallback`). Frames up to 21x21 are accepted, both X- and Z-oriented. The portal block has no item form (it never shows up in the creative tab) and reuses the vanilla nether-portal swirl texture recoloured to deep blue. |
 | Activation | Filling the frame immediately detonates a radius-5 explosion at the matching X/Z coordinates in 矿域 (same Y), then builds a complete 2x3 portal — cobblestone ring, portal blocks inside, cleared air around it — three blocks next to the arrival point, so the player never arrives inside solid cobblestone and always has a proper way back. |
-| Travel | Standing in a portal block teleports to the other side at the same X/Z (10 s cooldown). Arrival also opens a 3x3x3 pocket if the spot is blocked, so suffocation is impossible even if the terrain regrew. Breaking one portal block collapses the whole portal (flood fill, capped at 256 blocks). |
+| Travel | Standing in a portal block teleports to the other side at the same X/Z (10 s cooldown). Arrival also opens a 3x3x3 pocket if the spot is blocked, so suffocation is impossible even if the terrain regrew. Breaking one portal block **or any cobblestone of the frame** collapses the whole portal (flood fill, capped at 256 blocks), so a broken frame never leaves a floating sheet behind. |
 
 ## Portal texture
 

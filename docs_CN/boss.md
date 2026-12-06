@@ -10,7 +10,7 @@
 | 实体 id | `transfinite_void:huge_robot` |
 | 尺寸 | 高 5 格，碰撞箱 2.4 x 5.0，视高 4.6 |
 | 外观 | 银白色躯体，蓝色 `#64EEFE` 眼睛，胸口青色发光核心 |
-| BOSS 条颜色 | `#64EEFE` |
+| BOSS 条颜色 | `#64EEFE` | 血条中间显示 `当前血量/血量上限` |
 | 刷怪蛋 | 底色 `#FEDCBA`，斑点 `#012345` |
 | 召唤祭坛 | 用「万神殿」`pantheon` 对**钛块 `titanium_block`** 右键 → 机械巨人（**不附带飞升**） |
 | 最大生命值 | 1800 |
@@ -52,9 +52,9 @@
   （`Summoning#hasAscension()` 只对原版那三个 BOSS 为真）。物品默认不消耗（`PantheonItem.CONSUME_ON_USE`）。
 * **BOSS 条** —— 一个标题为 `entity.transfinite_void.huge_robot` 的 `ServerBossEvent`，每 tick 刷新进度，玩家在
   `startSeenByPlayer` / `stopSeenByPlayer` 中增减。`BossEvent.BossBarColor` 只有七种固定颜色，因此颜色在客户端处理：
-  `BossHealthOverlayMixin` 对这只 BOSS 取消 `BossHealthOverlay#drawBar(…, BossEvent)`，改由 `HugeRobotBossBar` 重绘
-  182x5 的血条（`#64EEFE` 填充、深色半透明底、上方白字标题）。数据包里发送的 `BossBarColor.BLUE` 只是未装本模组客户端的
-  回退色。
+  `BossHealthOverlayMixin` 对这只 BOSS 取消 `BossHealthOverlay#drawBar(…, BossEvent)`，改由 `CustomBossBars` 重绘
+  （`#64EEFE` 填充、深色半透明底、上方白字标题、条内 `当前血量/血量上限`）。数据包里发送的 `BossBarColor.BLUE` 只是未装
+  本模组客户端的回退色。
 * **客户端模型** —— `HugeRobotModel` 高 80 模型单位（= 5 格），沿用原版人形的坐标约定（髋部 y = 0、脚底 y = 24、
   头顶 y = -56）：躯干 20x36x12、头 16x16x16、手臂 6x30x6 挂在肩部、腿 6x28x6，另有两个 3x3x1 的「眼睛」方块从头部正面凸出，
   使眼睛不受头部贴图影响独立发光。模型层注册为 `transfinite_void:huge_robot#main`。
@@ -81,7 +81,7 @@
 | 属性 | 水晶骑士 Crystal Knight | 水晶战马 Crystal Horse |
 |---|---|---|
 | 实体 id | `transfinite_void:crystal_knight` | `transfinite_void:crystal_horse` |
-| 外观 | 身穿水晶铠甲的高大骑士（玩家模型放大 1.35 倍） | 马形（原版骷髅马模型层） |
+| 外观 | 水晶板甲、带发光面甲与羽饰的头盔、肩甲与披风（`CrystalKnightModel`） | 带马鞍的水晶战马，胸甲与臀甲为金边水晶，水晶鬃毛与长尾（`CrystalHorseModel`） |
 | 尺寸 | 1.2 x 2.4，视高 2.1 | 1.4 x 1.6，视高 1.4 |
 | BOSS 条颜色 | `#FE3299` | `#EE2166` |
 | 最大生命值 | 6666 | 1618 |
@@ -120,12 +120,33 @@
 * **成对生成** —— 没有骑手的战马会在服务端第一个 tick 生成自己的骑士（`mountKnight()`），所以刷怪蛋、`/summon`、
   「万神殿」三条路径都得到一对；从存档读回的战马已经带着骑手，不会重复生成。`getBreedOffspring` 返回 `null`，
   因此这对 BOSS 无法被繁殖刷取。
-* **客户端** —— 骑士用 `HumanoidModel`（`ModelLayers.PLAYER`）并放大 1.35 倍，战马用 `HorseModel`
-  （`ModelLayers.SKELETON_HORSE`）；贴图为
-  `assets/transfinite_void/textures/entity/{crystal_knight,crystal_horse}.png`。
+* **客户端** —— 两个 BOSS 都有各自的方盒模型与 128x128 手绘贴图：
+  * `CrystalKnightModel` —— 高 41 模型单位（约 2.6 格），脚底固定在 y = 24，靠渲染器的贴地偏移落在方块上：胫甲、腰甲、
+    带发光胸晶的胸甲、独立手臂与肩甲、带羽饰的头盔（羽饰挂在头盔下，随头部转动）、会摆动的披风。贴图：
+    `assets/transfinite_void/textures/entity/crystal_knight.png`。
+  * `CrystalHorseModel` —— 同样的贴地约定：身体、马鞍、胸甲与臀甲、脖子（头 / 耳 / 鬃毛为其子部件）、垂下的尾巴与四条
+    会走的腿。贴图：`assets/transfinite_void/textures/entity/crystal_horse.png`。
+  * 两张贴图与 `createLayer()` 都由同一份方盒数据生成，因此面甲、胸晶、金边、蹄部、马鞍这些逐面细节一定落在正确的面上。
 * **BOSS 条** —— 两个实体都通过共享的 `BossBar` 助手持有 `ServerBossEvent`；客户端 `CustomBossBars` 按标题键把它
-  画成 `#FE3299` / `#EE2166`（与机械巨人同一套机制）。
+  画成 `#FE3299` / `#EE2166`（与机械巨人同一套机制），血条中间显示 `当前血量/血量上限`。
 * **特殊攻击伤害** —— `CrystalKnightEntity.HORSE_JUMP_DAMAGE` = 18，使用普通生物攻击伤害来源。
+
+## BOSS 条血量文字
+
+所有本模组 BOSS 血条都会在**条内正中**显示 `当前血量/血量上限`，上方是 BOSS 名称：
+
+```
+                      机械巨人
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │                          1200/1800                                          │
+ └────────────────────────────────────────────────────────────────────────────┘
+```
+
+* 几何：182 x 10 像素（原版血条只有 5 像素高）、1 像素黑色外框、深色半透明底、BOSS 主色填充、白色带阴影文字。
+  10 像素是「不会压到下一根血条标题」的最大高度——原版把下一根血条放在上一根顶部下方 19 像素处。
+* 血条协议只传 0..1 的进度，所以真实的血量上限作为标题里一个（未被使用、因此不可见的）翻译参数发送，客户端读回来按
+  `round(进度 × 上限)/上限` 显示。这样即使「存在抹除」永久降低了 BOSS 的血量上限，数字依然准确（实体常量只在连接旧版服务端
+  时作为回退），并且会跟随原版血条的平滑插值动画。
 
 ## 自行决定的设定
 

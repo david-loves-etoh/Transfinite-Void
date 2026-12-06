@@ -16,6 +16,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * 圆石传送门 / cobblestone portal — frame detection, activation and the actual teleport into 矿域.
  * <p>
@@ -34,6 +39,8 @@ public final class OreRealmPortal {
 	private static final int MAX_SIZE = 21;
 	private static final int MIN_WIDTH = 2;
 	private static final int MIN_HEIGHT = 3;
+	/** Safety cap for the collapse flood fill. */
+	private static final int MAX_COLLAPSE = 256;
 
 	private OreRealmPortal() {
 	}
@@ -58,6 +65,48 @@ public final class OreRealmPortal {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Called when a frame block is broken: a portal without a complete frame has to disappear, so the whole sheet is
+	 * collapsed instead of floating in the air.
+	 */
+	public static void onFrameBroken(ServerLevel level, BlockPos framePos) {
+		for (BlockPos candidate : BlockPos.betweenClosed(framePos.offset(-1, -1, -1), framePos.offset(1, 1, 1))) {
+			if (level.getBlockState(candidate).is(ModBlocks.ORE_REALM_PORTAL)) {
+				collapse(level, candidate.immutable());
+				return;
+			}
+		}
+	}
+
+	/** Removes every portal block reachable from {@code origin} through portal blocks, including the origin itself. */
+	public static void collapse(Level level, BlockPos origin) {
+		Set<BlockPos> visited = new HashSet<>();
+		Deque<BlockPos> queue = new ArrayDeque<>();
+		visited.add(origin);
+		queue.add(origin);
+
+		if (level.getBlockState(origin).is(ModBlocks.ORE_REALM_PORTAL)) {
+			level.removeBlock(origin, false);
+		}
+
+		while (!queue.isEmpty() && visited.size() <= MAX_COLLAPSE) {
+			BlockPos current = queue.poll();
+
+			for (Direction direction : Direction.values()) {
+				BlockPos next = current.relative(direction);
+
+				if (!visited.add(next)) {
+					continue;
+				}
+
+				if (level.getBlockState(next).is(ModBlocks.ORE_REALM_PORTAL)) {
+					level.removeBlock(next, false);
+					queue.add(next);
+				}
+			}
+		}
 	}
 
 	/** Swaps the interior of a validated frame for portal blocks. */

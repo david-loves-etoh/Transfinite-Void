@@ -1,6 +1,8 @@
 package io.transfinite_void.event;
 
+import io.transfinite_void.registry.ModTags;
 import io.transfinite_void.util.OreRealmPortal;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -13,8 +15,9 @@ import net.minecraft.world.item.FlintAndSteelItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Lights 圆石传送门: using flint and steel on a cobblestone block that belongs to a valid frame fills the frame with
- * portal blocks and detonates the arrival crater in 矿域.
+ * 圆石传送门: using flint and steel on a cobblestone block that belongs to a valid frame fills the frame with portal
+ * blocks and detonates the arrival crater in 矿域. Breaking a frame block collapses the portal again, so a frame that
+ * lost a cobblestone never leaves a floating sheet of portal blocks behind.
  */
 public final class OreRealmPortalHandler {
 	private OreRealmPortalHandler() {
@@ -39,6 +42,15 @@ public final class OreRealmPortalHandler {
 			stack.hurtAndBreak(1, serverPlayer, LivingEntity.getSlotForHand(hand));
 
 			return InteractionResult.SUCCESS;
+		});
+
+		// breaking any cobblestone of the frame kills the portal it belongs to
+		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
+			if (!(level instanceof ServerLevel serverLevel) || !state.is(ModTags.ORE_REALM_PORTAL_FRAME)) {
+				return;
+			}
+
+			OreRealmPortal.onFrameBroken(serverLevel, pos);
 		});
 	}
 }

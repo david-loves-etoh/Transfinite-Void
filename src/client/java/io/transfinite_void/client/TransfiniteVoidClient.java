@@ -1,5 +1,7 @@
 package io.transfinite_void.client;
 
+import io.transfinite_void.client.model.CrystalHorseModel;
+import io.transfinite_void.client.model.CrystalKnightModel;
 import io.transfinite_void.client.model.HugeRobotModel;
 import io.transfinite_void.client.renderer.CrystalHorseRenderer;
 import io.transfinite_void.client.renderer.CrystalKnightRenderer;
@@ -16,8 +18,10 @@ public class TransfiniteVoidClient implements ClientModInitializer {
 		// The client reads the synced attribute values as well, so the widened caps have to be applied here too.
 		AttributeCaps.widen();
 
-		// bosses: model layer + renderer (boss bar colours are handled by BossHealthOverlayMixin)
+		// bosses: model layers + renderers (boss bar colours are handled by BossHealthOverlayMixin)
 		EntityModelLayerRegistry.registerModelLayer(HugeRobotModel.LAYER, HugeRobotModel::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(CrystalKnightModel.LAYER, CrystalKnightModel::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(CrystalHorseModel.LAYER, CrystalHorseModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.HUGE_ROBOT, HugeRobotRenderer::new);
 		EntityRendererRegistry.register(ModEntities.CRYSTAL_KNIGHT, CrystalKnightRenderer::new);
 		EntityRendererRegistry.register(ModEntities.CRYSTAL_HORSE, CrystalHorseRenderer::new);
