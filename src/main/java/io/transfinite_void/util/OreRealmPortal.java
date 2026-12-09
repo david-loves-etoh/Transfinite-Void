@@ -54,20 +54,26 @@ public final class OreRealmPortal {
 			return false;
 		}
 
+		// Several neighbours can be open air (e.g. the flattened area around a freshly built frame, or any carved
+		// hole in 矿域 where cobblestone is both wall and frame). The actual frame opening is the *smallest* valid
+		// rectangle, so pick that instead of the first match.
+		PortalRect best = null;
+
 		for (Direction direction : Direction.values()) {
 			PortalRect rect = findPortal(level, clicked.relative(direction));
 
-			if (rect != null && activate(level, rect)) {
-				return true;
+			if (rect != null && (best == null || rect.area() < best.area())) {
+				best = rect;
 			}
 		}
 
-		return false;
+		return best != null && activate(level, best);
 	}
 
 	/**
-	 * Lights a validated frame. With Immersive Portals installed the portal is an IP portal entity, which gives the real
-	 * see-through view (IP only renders its own portals); otherwise the interior is filled with portal blocks.
+	 * Lights a validated frame, in either direction (overworld → 矿域 and 矿域 → overworld). With Immersive Portals
+	 * installed the portal is an IP portal entity, which gives the real see-through view (IP only renders its own
+	 * portals); otherwise the interior is filled with portal blocks.
 	 */
 	private static boolean activate(ServerLevel level, PortalRect rect) {
 		MinecraftServer server = level.getServer();
@@ -76,21 +82,22 @@ public final class OreRealmPortal {
 			return false;
 		}
 
-		ServerLevel realm = server.getLevel(ORE_REALM_KEY);
+		ServerLevel other = counterpart(server, level);
 
-		if (realm == null) {
+		if (other == null) {
 			return false;
 		}
 
 		BlockPos source = rect.interiorBottomLeft;
-		BlockPos target = destination(realm, source.getX(), source.getY(), source.getZ());
-		realm.getChunk(target);
+		// same X/Z, Y clamped into the other dimension's build range; never the same dimension we build in
+		BlockPos target = destination(other, source.getX(), source.getY(), source.getZ());
+		other.getChunk(target);
 
 		if (Compat.IMMERSIVE_PORTALS) {
-			// clear the arrival side first, so the return portal is not created inside cobblestone
-			realm.explode(null, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D,
+			// clear the arrival side of the *other* dimension, so the return portal is not created inside stone
+			other.explode(null, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D,
 					ACTIVATION_EXPLOSION_RADIUS, Level.ExplosionInteraction.BLOCK);
-			openPocket(realm, target);
+			openPocket(other, target);
 
 			Vec3 axisW = Vec3.atLowerCornerOf(rect.right.getNormal());
 			Vec3 axisH = new Vec3(0.0D, 1.0D, 0.0D);
@@ -101,7 +108,7 @@ public final class OreRealmPortal {
 					target.getZ() + 0.5D);
 
 			if (ImmersivePortalsCompat.createPortalPair(level, centre, axisW, axisH, rect.width, rect.height,
-					realm, returnCentre)) {
+					other, returnCentre)) {
 				return true;
 			}
 		}
@@ -110,8 +117,13 @@ public final class OreRealmPortal {
 			return false;
 		}
 
-		prepareDestination(server, source);
+		prepareDestination(server, level, source);
 		return true;
+	}
+
+	/** The dimension a portal built in {@code level} leads to: 矿域 from anywhere else, the overworld from 矿域. */
+	private static ServerLevel counterpart(MinecraftServer server, ServerLevel level) {
+		return server.getLevel(ORE_REALM_KEY.equals(level.dimension()) ? Level.OVERWORLD : ORE_REALM_KEY);
 	}
 
 	/**
@@ -183,26 +195,22 @@ public final class OreRealmPortal {
 	}
 
 	/**
-	 * Detonates a crater at the matching coordinates in 矿域 (same X/Z, source Y) and builds a complete cobblestone
-	 * portal next to it, so the player can always come back.
+	 * Detonates a crater at the matching coordinates in the other dimension (same X/Z, source Y) and builds a complete
+	 * cobblestone portal next to it, so the player can always come back.
 	 */
-	private static void prepareDestination(MinecraftServer server, BlockPos source) {
-		if (server == null) {
+	private static void prepareDestination(MinecraftServer server, ServerLevel sourceLevel, BlockPos source) {
+		ServerLevel other = counterpart(server, sourceLevel);
+
+		if (other == null) {
 			return;
 		}
 
-		ServerLevel realm = server.getLevel(ORE_REALM_KEY);
-
-		if (realm == null) {
-			return;
-		}
-
-		BlockPos target = destination(realm, source.getX(), source.getY(), source.getZ());
-		realm.getChunk(target);
-		realm.explode(null, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D,
+		BlockPos target = destination(other, source.getX(), source.getY(), source.getZ());
+		other.getChunk(target);
+		other.explode(null, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D,
 				ACTIVATION_EXPLOSION_RADIUS, Level.ExplosionInteraction.BLOCK);
 
-		buildPortal(realm, target.offset(3, 0, 0));
+		buildPortal(other, target.offset(3, 0, 0));
 	}
 
 	/** A real 2x3 portal: cobblestone ring, portal blocks inside, clear air around it. */
@@ -388,5 +396,8 @@ public final class OreRealmPortal {
 	}
 
 	private record PortalRect(BlockPos interiorBottomLeft, Direction right, int width, int height) {
+		private int area() {
+			return this.width * this.height;
+		}
 	}
 }

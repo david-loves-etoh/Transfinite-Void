@@ -31,21 +31,31 @@ changes, and the mod still works without Immersive Portals installed.
 ### See-through portals
 
 IP renders a portal by drawing the other dimension through its own portal entities; a block of ours can never be
-see-through. So when IP is installed, lighting a cobblestone frame creates **two IP portals** instead of portal blocks
-(`io.transfinite_void.compat.ImmersivePortalsCompat`, compiled against IP and only loaded when it is present):
+see-through. So when IP is installed, lighting a cobblestone frame creates **Immersive Portals portal entities** instead
+of portal blocks (`io.transfinite_void.compat.ImmersivePortalsCompat`, compiled against IP and only loaded when it is
+present):
 
 * the frame side: `Portal.ENTITY_TYPE.create(level)`, oriented along the frame (`axisW` = frame width direction,
-  `axisH` = up), sized to the interior, destination = the arrival point in 矿域;
-* the return side: the same portal created in 矿域 with a mirrored width axis, destination = the frame;
+  `axisH` = up), sized to the interior, destination = the arrival point in the other dimension;
+* the arrangement is completed with IP's own `PortalManipulation.completeBiWayBiFacedPortal`, which adds a **flipped
+  twin at the same spot** (so both faces of the frame look into the other dimension and can be entered) plus the
+  **reversed pair in the destination dimension** — 4 portals in total, exactly like IP's own nether portals;
 * both are spawned with the plain `level.addFreshEntity(portal)` (there is no other registration step), IP handles
   teleporting, chunk viewing and rendering;
-* the arrival crater/pocket is still cleared first, so the return portal is never created inside cobblestone;
-* breaking any frame cobblestone removes both portals again (`removePortalsNear` around the frame and around the
-  matching position in the other dimension).
+* the arrival crater/pocket is always cleared **in the destination dimension**, never in the dimension the frame was
+  built in, so lighting a frame can never blow up its own frame;
+* breaking any frame cobblestone removes all of them again (`removePortalsNear` around the frame and around the matching
+  position in the other dimension).
 
-Without IP the frame is filled with `transfinite_void:ore_realm_portal` blocks exactly as before, so the feature degrades
-gracefully. IP is only a `compileOnly` dependency (`modCompileOnly "maven.modrinth:immersiveportals:…"` in
-`build.gradle`, plus `modLocalRuntime` entries so dev runs can exercise it); nothing of it is bundled into the jar.
+Frames work in both directions: a frame built in 矿域 leads back to the overworld (`OreRealmPortal.counterpart` — 矿域
+from anywhere else, the overworld from 矿域), at the same X/Z. Note that in 矿域 cobblestone is both the wall *and* the
+frame material, so **the smallest valid rectangle wins**: a large carved-out air pocket around the frame can otherwise
+pass the ring check and turn into a giant portal.
+
+Without IP the frame is filled with `transfinite_void:ore_realm_portal` blocks exactly as before (also in both
+directions), so the feature degrades gracefully. IP is only a `compileOnly` dependency
+(`modCompileOnly "maven.modrinth:immersiveportals:…"` in `build.gradle`, plus `modLocalRuntime` entries so dev runs can
+exercise it); nothing of it is bundled into the jar.
 
 Sodium does not interact with this at all: it only replaces the vanilla chunk renderer, and the ore realm uses ordinary
 vanilla chunk data, so no extra work is required there (see-through rendering is IP's own code path, already compatible

@@ -30,19 +30,25 @@
 ### 可透视的传送门
 
 沉浸式传送门是靠自己的传送门实体把另一侧的维度「画」在传送门表面上的，我们的方块永远做不到透视。所以装了 IP 时，点燃圆石
-框架会创建**两个 IP 传送门实体**而不是传送门方块（`io.transfinite_void.compat.ImmersivePortalsCompat`，编译期依赖 IP，
+框架会创建 **IP 传送门实体**而不是传送门方块（`io.transfinite_void.compat.ImmersivePortalsCompat`，编译期依赖 IP，
 且只在 IP 存在时才会被加载）：
 
 * 框架侧：`Portal.ENTITY_TYPE.create(level)`，朝向沿框架（`axisW` = 框架宽度方向，`axisH` = 竖直），尺寸取开口大小，
-  目的地 = 矿域内的到达点；
-* 返回侧：在矿域里创建同一个传送门（宽度轴镜像），目的地 = 框架位置；
-* 两者都用普通的 `level.addFreshEntity(portal)` 生成（没有别的注册步骤），传送、视距与渲染全部交给 IP；
-* 仍会先在到达点炸出坑并清出空间，保证返回传送门不会生成在圆石里；
-* 拆掉框架任意一块圆石时，两侧的 IP 传送门都会一并移除（`removePortalsNear` 分别按框架位置和对侧对应位置搜索）。
+  目的地 = 另一维度内的到达点；
+* 用 IP 自带的 `PortalManipulation.completeBiWayBiFacedPortal` 补全整套结构：在同一位置再加一个**朝向相反的双胞胎**
+  （这样框架的两面都能看到另一侧、也都能进入），以及在目的维度里生成**方向相反的同一对** —— 一共 4 个传送门，
+  与 IP 自己的下界传送门完全一致；
+* 都用普通的 `level.addFreshEntity(portal)` 生成（没有别的注册步骤），传送、视距与渲染全部交给 IP；
+* 到达点的爆炸与清空**始终发生在目的维度**，绝不会炸掉玩家刚点燃的那个框架；
+* 拆掉框架任意一块圆石时，四个传送门会被一并移除（`removePortalsNear` 分别按框架位置和对侧对应位置搜索）。
 
-没装 IP 时框架照旧被填成 `transfinite_void:ore_realm_portal` 方块，功能自动降级。IP 只是 `compileOnly` 依赖
-（`build.gradle` 里的 `modCompileOnly "maven.modrinth:immersiveportals:…"`，另加 `modLocalRuntime` 便于开发环境实测），
-jar 里不会打包进任何 IP 内容。
+两个方向都可用：在矿域里搭的框架会通向主世界（`OreRealmPortal.counterpart` —— 非矿域通向矿域，矿域通向主世界），
+坐标同 X/Z。注意矿域里「圆石」既是墙壁又是框架材料，所以**只取最有效矩形中最小的那个**：否则框架周围被炸空的大片空气
+也会通过边框检查，变成一个巨大的传送门。
+
+没装 IP 时框架照旧被填成 `transfinite_void:ore_realm_portal` 方块（同样是双向的），功能自动降级。IP 只是
+`compileOnly` 依赖（`build.gradle` 里的 `modCompileOnly "maven.modrinth:immersiveportals:…"`，另加
+`modLocalRuntime` 便于开发环境实测），jar 里不会打包进任何 IP 内容。
 
 Sodium 与本问题无关：它只替换原版区块渲染器，矿域用的是普通原版区块数据；透视渲染走的是 IP 自己的渲染路径，IP 已自带
 Sodium 兼容。
