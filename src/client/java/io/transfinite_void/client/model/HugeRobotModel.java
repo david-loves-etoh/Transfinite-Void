@@ -1,5 +1,7 @@
 package io.transfinite_void.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.transfinite_void.TransfiniteVoid;
 import io.transfinite_void.entity.HugeRobotEntity;
 import net.minecraft.client.model.EntityModel;
@@ -10,20 +12,21 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
- * 机械巨人 model — 80 model units (= 5 blocks) from the feet at y = 24 up to the head top at y = -56, following the
- * vanilla humanoid convention (hip at y = 0, feet at y = 24, positive y downwards).
+ * 机械巨人 model — a 5-block mech built from 36 plates: layered helmet with a visor, brow ridge, antenna and ear vents;
+ * a broad chest with a collar, abdomen bands, pelvis and four hip skirt plates; two back thruster pods; shoulder pads
+ * with fins, articulated arms (upper arm, elbow joint, forearm and fist) and legs with knee guards, shins and feet.
+ * <p>
+ * Feet sit at y = 24 and the top at y = -56 (80 units = 5 blocks), matching the renderer's ground offset.
  */
 public class HugeRobotModel extends EntityModel<HugeRobotEntity> {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(TransfiniteVoid.id("huge_robot"), "main");
 
 	private final ModelPart root;
 	private final ModelPart head;
+	private final ModelPart chest;
 	private final ModelPart rightArm;
 	private final ModelPart leftArm;
 	private final ModelPart rightLeg;
@@ -32,6 +35,7 @@ public class HugeRobotModel extends EntityModel<HugeRobotEntity> {
 	public HugeRobotModel(ModelPart root) {
 		this.root = root;
 		this.head = root.getChild("head");
+		this.chest = root.getChild("chest");
 		this.rightArm = root.getChild("right_arm");
 		this.leftArm = root.getChild("left_arm");
 		this.rightLeg = root.getChild("right_leg");
@@ -42,50 +46,86 @@ public class HugeRobotModel extends EntityModel<HugeRobotEntity> {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
 
-		// torso: 20 x 36 x 12 units, hips at y = 0
-		root.addOrReplaceChild("body",
-				CubeListBuilder.create().texOffs(0, 0).addBox(-10.0F, -36.0F, -6.0F, 20, 36, 12),
-				PartPose.offset(0.0F, 0.0F, 0.0F));
-		// head: 16 x 16 x 16 units on top of the torso (top at y = -56)
-		root.addOrReplaceChild("head",
-				CubeListBuilder.create().texOffs(0, 48).addBox(-8.0F, -16.0F, -8.0F, 16, 16, 16),
-				PartPose.offset(0.0F, -40.0F, 0.0F));
-		// glowing eyes: thin boxes sticking out of the head's front face
-		root.addOrReplaceChild("right_eye",
-				CubeListBuilder.create().texOffs(96, 0).addBox(1.0F, -11.0F, -9.0F, 3, 3, 1),
-				PartPose.offset(0.0F, -40.0F, 0.0F));
-		root.addOrReplaceChild("left_eye",
-				CubeListBuilder.create().texOffs(96, 0).addBox(-4.0F, -11.0F, -9.0F, 3, 3, 1),
-				PartPose.offset(0.0F, -40.0F, 0.0F));
-		// arms: 6 x 30 x 6 units hanging from the shoulders
-		root.addOrReplaceChild("right_arm",
-				CubeListBuilder.create().texOffs(0, 80).addBox(-3.0F, 0.0F, -3.0F, 6, 30, 6),
-				PartPose.offset(-11.0F, -32.0F, 0.0F));
-		root.addOrReplaceChild("left_arm",
-				CubeListBuilder.create().texOffs(24, 80).addBox(-3.0F, 0.0F, -3.0F, 6, 30, 6),
-				PartPose.offset(11.0F, -32.0F, 0.0F));
-		// legs: 6 x 28 x 6 units, feet on the ground at y = 24
-		root.addOrReplaceChild("right_leg",
-				CubeListBuilder.create().texOffs(48, 80).addBox(-3.0F, -28.0F, -3.0F, 6, 28, 6),
-				PartPose.offset(-5.0F, 24.0F, 0.0F));
-		root.addOrReplaceChild("left_leg",
-				CubeListBuilder.create().texOffs(72, 80).addBox(-3.0F, -28.0F, -3.0F, 6, 28, 6),
-				PartPose.offset(5.0F, 24.0F, 0.0F));
+		PartDefinition head = root.addOrReplaceChild("head",
+				CubeListBuilder.create()
+						.texOffs(0, 0).addBox(-7.0F, -14.0F, -7.0F, 14, 13, 14)
+						.texOffs(56, 0).addBox(-6.0F, -10.0F, -8.0F, 12, 3, 1)
+						.texOffs(82, 0).addBox(-7.5F, -16.0F, -7.5F, 15, 2, 15)
+						.texOffs(142, 0).addBox(-1.0F, -19.0F, -1.0F, 2, 3, 2)
+						.texOffs(150, 0).addBox(-9.0F, -10.0F, -4.0F, 2, 5, 8)
+						.texOffs(170, 0).addBox(7.0F, -10.0F, -4.0F, 2, 5, 8),
+				PartPose.offset(0.0F, -36.0F, 0.0F));
 
-		return LayerDefinition.create(mesh, 128, 128);
+		PartDefinition chest = root.addOrReplaceChild("chest",
+				CubeListBuilder.create()
+						.texOffs(0, 41).addBox(-11.0F, -36.0F, -7.0F, 22, 16, 14)
+						.texOffs(72, 41).addBox(-9.0F, -38.0F, -5.0F, 18, 2, 10)
+						.texOffs(128, 41).addBox(-8.0F, -20.0F, -5.0F, 16, 7, 10)
+						.texOffs(180, 41).addBox(-9.0F, -13.0F, -6.0F, 18, 7, 12)
+						.texOffs(0, 85).addBox(-6.0F, -6.0F, -7.0F, 12, 6, 1)
+						.texOffs(26, 85).addBox(-6.0F, -6.0F, 6.0F, 12, 6, 1)
+						.texOffs(52, 85).addBox(-11.0F, -6.0F, -5.0F, 2, 6, 10)
+						.texOffs(76, 85).addBox(9.0F, -6.0F, -5.0F, 2, 6, 10)
+						.texOffs(100, 85).addBox(-7.0F, -34.0F, 7.0F, 5, 10, 2)
+						.texOffs(114, 85).addBox(2.0F, -34.0F, 7.0F, 5, 10, 2),
+				PartPose.offset(0.0F, 0.0F, 0.0F));
+
+		root.addOrReplaceChild("right_arm",
+				CubeListBuilder.create()
+						.texOffs(128, 85).addBox(-2.0F, -4.0F, -6.0F, 7, 8, 12)
+						.texOffs(166, 85).addBox(0.0F, -8.0F, -4.0F, 4, 4, 8)
+						.texOffs(190, 85).addBox(0.0F, 4.0F, -3.5F, 5, 12, 7)
+						.texOffs(214, 85).addBox(0.0F, 16.0F, -4.0F, 5, 3, 8)
+						.texOffs(0, 117).addBox(0.0F, 19.0F, -4.5F, 6, 12, 9)
+						.texOffs(30, 117).addBox(0.0F, 31.0F, -4.0F, 6, 6, 8),
+				PartPose.offset(13.0F, -34.0F, 0.0F));
+		root.addOrReplaceChild("left_arm",
+				CubeListBuilder.create()
+						.texOffs(200, 117).addBox(-5.0F, -4.0F, -6.0F, 7, 8, 12)
+						.texOffs(0, 149).addBox(-4.0F, -8.0F, -4.0F, 4, 4, 8)
+						.texOffs(24, 149).addBox(-5.0F, 4.0F, -3.5F, 5, 12, 7)
+						.texOffs(48, 149).addBox(-5.0F, 16.0F, -4.0F, 5, 3, 8)
+						.texOffs(74, 149).addBox(-5.5F, 19.0F, -4.5F, 6, 12, 9)
+						.texOffs(104, 149).addBox(-6.0F, 31.0F, -4.0F, 6, 6, 8),
+				PartPose.offset(-13.0F, -34.0F, 0.0F));
+
+		root.addOrReplaceChild("right_leg",
+				CubeListBuilder.create()
+						.texOffs(58, 117).addBox(-4.0F, 0.0F, -4.0F, 8, 12, 8)
+						.texOffs(90, 117).addBox(-4.5F, 12.0F, -4.5F, 9, 4, 9)
+						.texOffs(126, 117).addBox(-4.0F, 16.0F, -4.0F, 8, 6, 8)
+						.texOffs(158, 117).addBox(-5.0F, 22.0F, -5.0F, 10, 2, 11),
+				PartPose.offset(6.0F, 0.0F, 0.0F));
+		root.addOrReplaceChild("left_leg",
+				CubeListBuilder.create()
+						.texOffs(132, 149).addBox(-4.0F, 0.0F, -4.0F, 8, 12, 8)
+						.texOffs(164, 149).addBox(-4.5F, 12.0F, -4.5F, 9, 4, 9)
+						.texOffs(200, 149).addBox(-4.0F, 16.0F, -4.0F, 8, 6, 8)
+						.texOffs(0, 179).addBox(-5.0F, 22.0F, -5.0F, 10, 2, 11),
+				PartPose.offset(-6.0F, 0.0F, 0.0F));
+
+		return LayerDefinition.create(mesh, 256, 256);
 	}
 
 	@Override
 	public void setupAnim(HugeRobotEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
 			float netHeadYaw, float headPitch) {
 		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
+		this.head.xRot = headPitch * (float) (Math.PI / 180.0) * 0.8F;
 
-		this.rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.2F * limbSwingAmount;
-		this.leftLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.2F * limbSwingAmount;
+		float swing = Mth.cos(limbSwing * 0.65F) * 1.05F * limbSwingAmount;
+		this.rightLeg.xRot = swing;
+		this.leftLeg.xRot = -swing;
+		this.rightArm.xRot = -swing * 0.7F;
+		this.leftArm.xRot = swing * 0.7F;
+		this.rightArm.zRot = 0.05F;
+		this.leftArm.zRot = -0.05F;
 
-		this.rightArm.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.8F * limbSwingAmount;
-		this.leftArm.xRot = Mth.cos(limbSwing * 0.6662F) * 0.8F * limbSwingAmount;
+		// heavy idle: the chest rises and sinks a little, the head follows with a delay
+		float idle = Mth.cos(ageInTicks * 0.05F);
+		this.chest.y = idle * 0.35F;
+		this.head.y = -36.0F + idle * 0.5F;
+		this.chest.xRot = idle * 0.012F;
 	}
 
 	@Override
